@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+
+# Collector working files: never commit tenant data or API keys
+tenable_keys.conf
+tenable_keys.txt
+info_findings.json
+run_history.json
+dashboard.html
+logs/
+history/
+exports/
+work/

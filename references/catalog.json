@@ -1,0 +1,1378 @@
+{
+ "teams": {
+  "vm": [
+   "Vulnerability Mgmt",
+   "Gestão de Vulnerabilidades"
+  ],
+  "soc": [
+   "SOC / Threat Hunting",
+   "SOC / Threat Hunting"
+  ],
+  "red": [
+   "Red Team",
+   "Red Team"
+  ],
+  "ops": [
+   "Infra / IT Ops",
+   "Infra / IT Ops"
+  ],
+  "grc": [
+   "GRC / Compliance",
+   "GRC / Compliance"
+  ],
+  "iam": [
+   "IAM / Identity",
+   "IAM / Identidade"
+  ],
+  "app": [
+   "AppSec",
+   "AppSec"
+  ],
+  "ot": [
+   "OT Security",
+   "OT Security"
+  ]
+ },
+ "cats": {
+  "inv": {
+   "c": "#4EA5FF",
+   "teams": [
+    "vm",
+    "ops",
+    "grc"
+   ],
+   "n": [
+    "Asset discovery & inventory",
+    "Descoberta e inventário de ativos"
+   ],
+   "d": [
+    "What each asset is: OS, device type, hardware, MAC, hostname, virtualisation.",
+    "O que cada ativo é: SO, tipo de dispositivo, hardware, MAC, hostname, virtualização."
+   ],
+   "p": [
+    [
+     "Reconcile 11936/54615/45590 against the CMDB to find unmanaged and shadow assets.",
+     "Reconcilie 11936/54615/45590 com a CMDB para achar ativos não gerenciados e shadow IT."
+    ],
+    [
+     "Use 86420/35716 MAC vendor plus 54615 to classify IoT, printers and OT gear for tagging and ACR.",
+     "Use 86420/35716 (fabricante do MAC) + 54615 para classificar IoT, impressoras e OT para tags e ACR."
+    ],
+    [
+     "Feed 12053/55472 FQDN and hostname into dynamic tags so ownership follows the asset.",
+     "Alimente tags dinâmicas com 12053/55472 (FQDN e hostname) para o owner acompanhar o ativo."
+    ],
+    [
+     "56468/92366 last boot time flags hosts that have not rebooted, so pending patches are not live.",
+     "56468/92366 (último boot) aponta hosts sem reboot, onde o patch instalado ainda não está ativo."
+    ]
+   ],
+   "k": "11936, 54615, 45590, 86420, 12053, 56468"
+  },
+  "exp": {
+   "c": "#FF8837",
+   "teams": [
+    "vm",
+    "red",
+    "soc"
+   ],
+   "n": [
+    "Network exposure & services",
+    "Exposição de rede e serviços"
+   ],
+   "d": [
+    "Open ports, listening services and remote protocols: the real attack surface.",
+    "Portas abertas, serviços em escuta e protocolos remotos: a superfície de ataque real."
+   ],
+   "p": [
+    [
+     "Diff 22964/0/11219 run over run to catch new listeners before they become incidents.",
+     "Compare 22964/0/11219 entre scans para pegar novos serviços antes de virarem incidente."
+    ],
+    [
+     "Compare 34252/25221 local listeners with remote port scans to spot host firewall gaps.",
+     "Compare 34252/25221 (listeners locais) com o port scan remoto para achar falhas de firewall local."
+    ],
+    [
+     "160301 LLMNR and 92372 NetBIOS mark NTLM relay and poisoning surface for the Red Team.",
+     "160301 (LLMNR) e 92372 (NetBIOS) mostram superfície de poisoning/NTLM relay para o Red Team."
+    ],
+    [
+     "33139 WS-Management and 11011 SMB give the lateral-movement map (WinRM, SMB).",
+     "33139 (WS-Management) e 11011 (SMB) dão o mapa de movimentação lateral (WinRM, SMB)."
+    ]
+   ],
+   "k": "22964, 0, 34252, 160301, 33139, 11011"
+  },
+  "cry": {
+   "c": "#BB8FF2",
+   "teams": [
+    "vm",
+    "grc",
+    "app"
+   ],
+   "n": [
+    "Crypto, TLS & SSH hygiene",
+    "Higiene de criptografia, TLS e SSH"
+   ],
+   "d": [
+    "Protocols, cipher suites, certificates and SSH algorithms in use.",
+    "Protocolos, cipher suites, certificados e algoritmos SSH em uso."
+   ],
+   "p": [
+    [
+     "Build a TLS 1.0/1.1 retirement list from 56984 and 121010 for PCI DSS 4.0.",
+     "Monte a lista de aposentadoria de TLS 1.0/1.1 a partir de 56984 e 121010 para PCI DSS 4.0."
+    ],
+    [
+     "Inventory certificates with 10863/94761 and track expiry and CN mismatch (45410).",
+     "Inventarie certificados com 10863/94761 e acompanhe expiração e CN mismatch (45410)."
+    ],
+    [
+     "Start a post-quantum readiness baseline with 277650 and 277654.",
+     "Comece a baseline de prontidão pós-quântica com 277650 e 277654."
+    ],
+    [
+     "149334 and 153588 drive SSH hardening: key-only auth, no SHA-1 HMAC.",
+     "149334 e 153588 guiam o hardening de SSH: só chave, sem HMAC SHA-1."
+    ]
+   ],
+   "k": "56984, 21643, 10863, 149334, 277650, 84502"
+  },
+  "scan": {
+   "c": "#E7FF00",
+   "teams": [
+    "vm",
+    "ops"
+   ],
+   "n": [
+    "Scan health & credential coverage",
+    "Saúde de scan e cobertura credenciada"
+   ],
+   "d": [
+    "Whether the scan authenticated and could actually assess the host.",
+    "Se o scan autenticou e conseguiu de fato avaliar o host."
+   ],
+   "p": [
+    [
+     "Treat 21745 and 104410 as blind spots: a host with no local checks reports no missing patches.",
+     "Trate 21745 e 104410 como pontos cegos: host sem local checks não reporta patch faltando."
+    ],
+    [
+     "Track 117887 vs 21745 as a credentialed-coverage KPI per tag.",
+     "Acompanhe 117887 vs 21745 como KPI de cobertura credenciada por tag."
+    ],
+    [
+     "Read 19506 output for scan duration, policy and plugin feed per host.",
+     "Leia o output do 19506 para duração, policy e feed de plugins por host."
+    ],
+    [
+     "This is the input of the auth-health and auth-failure-tracker skills.",
+     "Esta é a entrada das skills de auth health e auth failure tracker."
+    ]
+   ],
+   "k": "19506, 117887, 21745, 104410, 141118, 110095"
+  },
+  "sw": {
+   "c": "#71FFC6",
+   "teams": [
+    "vm",
+    "ops",
+    "soc"
+   ],
+   "n": [
+    "Software, patch & component inventory",
+    "Inventário de software, patch e componentes"
+   ],
+   "d": [
+    "Installed software, versions, libraries and the patch state per host.",
+    "Software instalado, versões, bibliotecas e estado de patch por host."
+   ],
+   "p": [
+    [
+     "66334 Patch Report gives one remediation action per host for IT tickets.",
+     "66334 (Patch Report) dá uma ação de remediação por host para os tickets de TI."
+    ],
+    [
+     "Answer 'are we exposed?' in minutes for the next zero-day: 168007/168149 OpenSSL, 192709 XZ, 182848 libcurl, 51351 .NET.",
+     "Responda 'estamos expostos?' em minutos no próximo zero-day: 168007/168149 OpenSSL, 192709 XZ, 182848 libcurl, 51351 .NET."
+    ],
+    [
+     "20811/22869 feed an unauthorised-software and EOL review.",
+     "20811/22869 alimentam a revisão de software não autorizado e EOL."
+    ],
+    [
+     "118237 JAR detection locates Java libraries for SBOM-style reviews.",
+     "118237 (JAR) localiza bibliotecas Java para revisões no estilo SBOM."
+    ]
+   ],
+   "k": "66334, 20811, 22869, 168007, 192709, 51351"
+  },
+  "iam": {
+   "c": "#FF4B4B",
+   "teams": [
+    "iam",
+    "red",
+    "grc"
+   ],
+   "n": [
+    "Identity, accounts & privilege",
+    "Identidades, contas e privilégios"
+   ],
+   "d": [
+    "Local admins, group membership, users, password policy and logged-on users.",
+    "Administradores locais, grupos, usuários, política de senha e usuários logados."
+   ],
+   "p": [
+    [
+     "Audit local admin sprawl with 10902 and 71246, then cross-check with Identity Exposure.",
+     "Audite admins locais com 10902 e 71246 e cruze com o Identity Exposure."
+    ],
+    [
+     "83303 lists Linux accounts whose passwords never expire.",
+     "83303 lista contas Linux com senha que nunca expira."
+    ],
+    [
+     "161502/38689 logged-on users show where privileged credentials sit in memory.",
+     "161502/38689 (usuários logados) mostram onde credenciais privilegiadas ficam em memória."
+    ],
+    [
+     "17651 password policy and 11457 cached logons support CIS and audit evidence.",
+     "17651 (política de senha) e 11457 (logons em cache) servem de evidência CIS/auditoria."
+    ]
+   ],
+   "k": "10902, 71246, 83303, 161502, 17651, 11457"
+  },
+  "hard": {
+   "c": "#FF8837",
+   "teams": [
+    "ops",
+    "grc",
+    "red"
+   ],
+   "n": [
+    "Windows & Linux hardening state",
+    "Estado de hardening Windows e Linux"
+   ],
+   "d": [
+    "Security controls switched on or off: LSA, Credential Guard, Spooler, SMB, AV.",
+    "Controles ligados ou desligados: LSA, Credential Guard, Spooler, SMB, AV."
+   ],
+   "p": [
+    [
+     "159929 LSA protection and 159817 Credential Guard measure resistance to credential dumping.",
+     "159929 (LSA protection) e 159817 (Credential Guard) medem a resistência a credential dumping."
+    ],
+    [
+     "151440 Print Spooler enabled on servers is a PrintNightmare-class target.",
+     "151440 (Print Spooler ativo) em servidores é alvo da classe PrintNightmare."
+    ],
+    [
+     "Retire SMBv1 using 100871/106716/160486.",
+     "Desative SMBv1 usando 100871/106716/160486."
+    ],
+    [
+     "16193/131023 prove AV/EDR coverage; 133964 SELinux and 56310 firewall rules for Linux.",
+     "16193/131023 provam cobertura de AV/EDR; 133964 (SELinux) e 56310 (firewall) para Linux."
+    ]
+   ],
+   "k": "159929, 159817, 151440, 162174, 100871, 16193"
+  },
+  "hunt": {
+   "c": "#BB8FF2",
+   "teams": [
+    "soc",
+    "red"
+   ],
+   "n": [
+    "Threat hunting & DFIR artifacts",
+    "Artefatos de threat hunting e DFIR"
+   ],
+   "d": [
+    "Processes, autoruns, execution history, network connections and caches.",
+    "Processos, autoruns, histórico de execução, conexões e caches."
+   ],
+   "p": [
+    [
+     "Stack 70329/110483 processes across hosts: rare binaries and odd paths stand out.",
+     "Faça stacking de processos 70329/110483 entre hosts: binários raros e caminhos estranhos aparecem."
+    ],
+    [
+     "AutoRuns 70613–70630 map persistence (MITRE T1547, T1053) without an EDR query.",
+     "AutoRuns 70613–70630 mapeiam persistência (MITRE T1547, T1053) sem consulta no EDR."
+    ],
+    [
+     "92435 UserAssist, 92424 MUICache and 92415 ShimCache give execution evidence for DFIR.",
+     "92435 UserAssist, 92424 MUICache e 92415 ShimCache dão evidência de execução para DFIR."
+    ],
+    [
+     "64582/58651 netstat, 92371 DNS cache and 92365 hosts file reveal egress and tampering.",
+     "64582/58651 netstat, 92371 cache DNS e 92365 hosts file revelam egress e adulteração."
+    ]
+   ],
+   "k": "70329, 110483, 70624, 92435, 64582, 92365"
+  },
+  "web": {
+   "c": "#4EA5FF",
+   "teams": [
+    "app",
+    "vm"
+   ],
+   "n": [
+    "Web server surface",
+    "Superfície de servidores web"
+   ],
+   "d": [
+    "HTTP banners, methods, headers and discovered paths.",
+    "Banners HTTP, métodos, headers e caminhos descobertos."
+   ],
+   "p": [
+    [
+     "43111 flags PUT/DELETE/TRACE methods enabled per directory.",
+     "43111 aponta métodos PUT/DELETE/TRACE habilitados por diretório."
+    ],
+    [
+     "10107 server banners find unknown web stacks to hand to WAS.",
+     "10107 (banners) acha stacks web desconhecidas para enviar ao WAS."
+    ],
+    [
+     "91815 sitemap and 10386 give the starting crawl scope for AppSec.",
+     "91815 (sitemap) e 10386 dão o escopo inicial de crawl para o AppSec."
+    ]
+   ],
+   "k": "24260, 43111, 10107, 91815, 10386"
+  },
+  "ot": {
+   "c": "#71FFC6",
+   "teams": [
+    "ot",
+    "vm"
+   ],
+   "n": [
+    "OT / ICS protocols",
+    "Protocolos OT / ICS"
+   ],
+   "d": [
+    "Industrial protocols reachable on the network.",
+    "Protocolos industriais alcançáveis na rede."
+   ],
+   "p": [
+    [
+     "Plugin 91 EtherNet/IP is the single largest Info signal here: confirm which zones reach it.",
+     "O plugin 91 (EtherNet/IP) é o maior sinal Info aqui: confirme quais zonas o alcançam."
+    ],
+    [
+     "764522 AMS (Beckhoff) and 93 Siemens S7 mark PLC-class devices for Crown Jewel tagging.",
+     "764522 AMS (Beckhoff) e 93 Siemens S7 marcam PLCs para tag de Crown Jewel."
+    ],
+    [
+     "Use these to check IT/OT segmentation (IEC 62443 zones and conduits).",
+     "Use-os para validar segmentação IT/OT (zonas e conduits da IEC 62443)."
+    ]
+   ],
+   "k": "91, 764522, 93, 18"
+  }
+ },
+ "plugins": {
+  "0": {
+   "n": "Open Port",
+   "f": "Generic",
+   "c": "exp"
+  },
+  "18": {
+   "n": "Generic Protocol Detection",
+   "f": "Generic",
+   "c": "ot"
+  },
+  "91": {
+   "n": "Ethernet/IP Protocol Detection",
+   "f": "SCADA",
+   "c": "ot"
+  },
+  "93": {
+   "n": "Siemens S7 Protocol Detection",
+   "f": "SCADA",
+   "c": "ot"
+  },
+  "110": {
+   "n": "UDP Activity",
+   "f": "Generic",
+   "c": "exp"
+  },
+  "10107": {
+   "n": "HTTP Server Type and Version",
+   "f": "Web Servers",
+   "c": "web"
+  },
+  "10150": {
+   "n": "Windows NetBIOS / SMB Remote Host Information Disclosure",
+   "f": "Windows",
+   "c": "exp"
+  },
+  "10267": {
+   "n": "SSH Server Type and Version Information",
+   "f": "Service detection",
+   "c": "cry"
+  },
+  "10287": {
+   "n": "Traceroute Information",
+   "f": "General",
+   "c": "inv"
+  },
+  "10386": {
+   "n": "Web Server No 404 Error Code Check",
+   "f": "Web Servers",
+   "c": "web"
+  },
+  "10394": {
+   "n": "Microsoft Windows SMB Log In Possible",
+   "f": "Windows",
+   "c": "iam"
+  },
+  "10395": {
+   "n": "Microsoft Windows SMB Shares Enumeration",
+   "f": "Windows",
+   "c": "exp"
+  },
+  "10396": {
+   "n": "Microsoft Windows SMB Shares Access",
+   "f": "Windows",
+   "c": "exp"
+  },
+  "10400": {
+   "n": "Microsoft Windows SMB Registry Remotely Accessible",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "10456": {
+   "n": "Microsoft Windows SMB Service Enumeration",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "10785": {
+   "n": "Microsoft Windows SMB NativeLanManager Remote System Information Disclosure",
+   "f": "Windows",
+   "c": "exp"
+  },
+  "10859": {
+   "n": "Microsoft Windows SMB LsaQueryInformationPolicy Function SID Enumeration",
+   "f": "Windows",
+   "c": "iam"
+  },
+  "10863": {
+   "n": "SSL Certificate Information",
+   "f": "General",
+   "c": "cry"
+  },
+  "10881": {
+   "n": "SSH Protocol Versions Supported",
+   "f": "General",
+   "c": "cry"
+  },
+  "10902": {
+   "n": "Microsoft Windows 'Administrators' Group User List",
+   "f": "Windows : User management",
+   "c": "iam"
+  },
+  "11011": {
+   "n": "Microsoft Windows SMB Service Detection",
+   "f": "Windows",
+   "c": "exp"
+  },
+  "11111": {
+   "n": "RPC Services Enumeration",
+   "f": "Service detection",
+   "c": "exp"
+  },
+  "11219": {
+   "n": "Nessus SYN scanner",
+   "f": "Port scanners",
+   "c": "exp"
+  },
+  "11457": {
+   "n": "Microsoft Windows SMB Registry : Winlogon Cached Password Weakness",
+   "f": "Windows",
+   "c": "iam"
+  },
+  "11936": {
+   "n": "OS Identification",
+   "f": "General",
+   "c": "inv"
+  },
+  "12053": {
+   "n": "Host Fully Qualified Domain Name (FQDN) Resolution",
+   "f": "General",
+   "c": "inv"
+  },
+  "14272": {
+   "n": "Netstat Portscanner (SSH)",
+   "f": "Port scanners",
+   "c": "exp"
+  },
+  "14788": {
+   "n": "IP Protocols Scan",
+   "f": "General",
+   "c": "exp"
+  },
+  "16193": {
+   "n": "Antivirus Software Check",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "17651": {
+   "n": "Microsoft Windows SMB : Obtains the Password Policy",
+   "f": "Windows : User management",
+   "c": "iam"
+  },
+  "19506": {
+   "n": "Nessus Scan Information",
+   "f": "Settings",
+   "c": "scan"
+  },
+  "20094": {
+   "n": "VMware Virtual Machine Detection",
+   "f": "General",
+   "c": "inv"
+  },
+  "20811": {
+   "n": "Microsoft Windows Installed Software Enumeration (credentialed check)",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "21643": {
+   "n": "SSL Cipher Suites Supported",
+   "f": "General",
+   "c": "cry"
+  },
+  "21745": {
+   "n": "OS Security Patch Assessment Failed",
+   "f": "Settings",
+   "c": "scan"
+  },
+  "22869": {
+   "n": "Software Enumeration (SSH)",
+   "f": "General",
+   "c": "sw"
+  },
+  "22964": {
+   "n": "Service Detection",
+   "f": "Service detection",
+   "c": "exp"
+  },
+  "24260": {
+   "n": "HyperText Transfer Protocol (HTTP) Information",
+   "f": "Web Servers",
+   "c": "web"
+  },
+  "24269": {
+   "n": "WMI Available",
+   "f": "Windows",
+   "c": "scan"
+  },
+  "24270": {
+   "n": "Computer Manufacturer Information (WMI)",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "24272": {
+   "n": "Network Interfaces Enumeration (WMI)",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "25202": {
+   "n": "Enumerate IPv6 Interfaces via SSH",
+   "f": "General",
+   "c": "inv"
+  },
+  "25203": {
+   "n": "Enumerate IPv4 Interfaces via SSH",
+   "f": "General",
+   "c": "inv"
+  },
+  "25220": {
+   "n": "TCP/IP Timestamps Supported",
+   "f": "General",
+   "c": "exp"
+  },
+  "25221": {
+   "n": "Remote listeners enumeration (Linux / AIX)",
+   "f": "Service detection",
+   "c": "exp"
+  },
+  "33139": {
+   "n": "WS-Management Server Detection",
+   "f": "Web Servers",
+   "c": "exp"
+  },
+  "33276": {
+   "n": "Enumerate MAC Addresses via SSH",
+   "f": "General",
+   "c": "inv"
+  },
+  "34096": {
+   "n": "BIOS Info (WMI)",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "34098": {
+   "n": "BIOS Info (SSH)",
+   "f": "General",
+   "c": "inv"
+  },
+  "34220": {
+   "n": "Netstat Portscanner (WMI)",
+   "f": "Port scanners",
+   "c": "exp"
+  },
+  "34252": {
+   "n": "Microsoft Windows Remote Listeners Enumeration (WMI)",
+   "f": "Windows",
+   "c": "exp"
+  },
+  "35351": {
+   "n": "System Information Enumeration (via DMI)",
+   "f": "General",
+   "c": "inv"
+  },
+  "35716": {
+   "n": "Ethernet Card Manufacturer Detection",
+   "f": "Misc.",
+   "c": "inv"
+  },
+  "38153": {
+   "n": "Microsoft Windows Summary of Missing Patches",
+   "f": "Windows : Microsoft Bulletins",
+   "c": "sw"
+  },
+  "38689": {
+   "n": "Microsoft Windows SMB Last Logged On User Disclosure",
+   "f": "Windows",
+   "c": "iam"
+  },
+  "39520": {
+   "n": "Backported Security Patch Detection (SSH)",
+   "f": "General",
+   "c": "scan"
+  },
+  "42822": {
+   "n": "Strict Transport Security (STS) Detection",
+   "f": "Service detection",
+   "c": "cry"
+  },
+  "43111": {
+   "n": "HTTP Methods Allowed (per directory)",
+   "f": "Web Servers",
+   "c": "web"
+  },
+  "44401": {
+   "n": "Microsoft Windows SMB Service Config Enumeration",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "44871": {
+   "n": "WMI Windows Feature Enumeration",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "45405": {
+   "n": "Reachable IPv6 address",
+   "f": "General",
+   "c": "exp"
+  },
+  "45410": {
+   "n": "SSL Certificate 'commonName' Mismatch",
+   "f": "General",
+   "c": "cry"
+  },
+  "45432": {
+   "n": "Processor Information (via DMI)",
+   "f": "General",
+   "c": "inv"
+  },
+  "45433": {
+   "n": "Memory Information (via DMI)",
+   "f": "General",
+   "c": "inv"
+  },
+  "45590": {
+   "n": "Common Platform Enumeration (CPE)",
+   "f": "General",
+   "c": "inv"
+  },
+  "48337": {
+   "n": "Windows ComputerSystemProduct Enumeration (WMI)",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "48763": {
+   "n": "Microsoft Windows 'CWDIllegalInDllSearch' Registry Setting",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "48942": {
+   "n": "Microsoft Windows SMB Registry : OS Version and Processor Architecture",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "51351": {
+   "n": "Microsoft .NET Framework Detection",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "52001": {
+   "n": "WMI QuickFixEngineering (QFE) Enumeration",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "54615": {
+   "n": "Device Type",
+   "f": "General",
+   "c": "inv"
+  },
+  "55472": {
+   "n": "Device Hostname",
+   "f": "General",
+   "c": "inv"
+  },
+  "56310": {
+   "n": "Firewall Rule Enumeration",
+   "f": "Firewalls",
+   "c": "hard"
+  },
+  "56468": {
+   "n": "Time of Last System Startup",
+   "f": "General",
+   "c": "inv"
+  },
+  "56984": {
+   "n": "SSL / TLS Versions Supported",
+   "f": "General",
+   "c": "cry"
+  },
+  "57033": {
+   "n": "Microsoft Patch Bulletin Feasibility Check",
+   "f": "Windows : Microsoft Bulletins",
+   "c": "scan"
+  },
+  "57041": {
+   "n": "SSL Perfect Forward Secrecy Cipher Suites Supported",
+   "f": "General",
+   "c": "cry"
+  },
+  "58181": {
+   "n": "Windows DNS Server Enumeration",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "58452": {
+   "n": "Microsoft Windows Startup Software Enumeration",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "58651": {
+   "n": "Netstat Active Connections",
+   "f": "Misc.",
+   "c": "hunt"
+  },
+  "62042": {
+   "n": "SMB QuickFixEngineering (QFE) Enumeration",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "63080": {
+   "n": "Microsoft Windows Mounted Devices",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "63620": {
+   "n": "Windows Product Key Retrieval",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "64582": {
+   "n": "Netstat Connection Information",
+   "f": "General",
+   "c": "hunt"
+  },
+  "66334": {
+   "n": "Patch Report",
+   "f": "General",
+   "c": "sw"
+  },
+  "66424": {
+   "n": "Microsoft Malicious Software Removal Tool Installed",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "70329": {
+   "n": "Microsoft Windows Process Information",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70331": {
+   "n": "Microsoft Windows Process Module Information",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70544": {
+   "n": "SSL Cipher Block Chaining Cipher Suites Supported",
+   "f": "General",
+   "c": "cry"
+  },
+  "70613": {
+   "n": "Microsoft Windows AutoRuns LSA Providers",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70615": {
+   "n": "Microsoft Windows AutoRuns Boot Execute",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70616": {
+   "n": "Microsoft Windows AutoRuns Codecs",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70617": {
+   "n": "Microsoft Windows AutoRuns Explorer",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70618": {
+   "n": "Microsoft Windows AutoRuns Registry Hijack Possible Locations",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70620": {
+   "n": "Microsoft Windows AutoRuns Known DLLs",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70621": {
+   "n": "Microsoft Windows AutoRuns Logon",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70622": {
+   "n": "Microsoft Windows AutoRuns Network Providers",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70623": {
+   "n": "Microsoft Windows AutoRuns Print Monitor",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70624": {
+   "n": "Microsoft Windows AutoRuns Report",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70625": {
+   "n": "Microsoft Windows AutoRuns Scheduled Tasks",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70626": {
+   "n": "Microsoft Windows AutoRuns Services and Drivers",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70629": {
+   "n": "Microsoft Windows AutoRuns Winlogon",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70630": {
+   "n": "Microsoft Windows AutoRuns Winsock Provider",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "70657": {
+   "n": "SSH Algorithms and Languages Supported",
+   "f": "Misc.",
+   "c": "cry"
+  },
+  "71246": {
+   "n": "Enumerate Local Group Memberships",
+   "f": "Windows",
+   "c": "iam"
+  },
+  "72367": {
+   "n": "Microsoft Internet Explorer Version Detection",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "72482": {
+   "n": "Windows Display Driver Enumeration",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "72684": {
+   "n": "Enumerate Users via WMI",
+   "f": "Windows",
+   "c": "iam"
+  },
+  "83303": {
+   "n": "Unix / Linux - Local Users Information : Passwords Never Expire",
+   "f": "Misc.",
+   "c": "iam"
+  },
+  "84239": {
+   "n": "Debugging Log Report",
+   "f": "Settings",
+   "c": "scan"
+  },
+  "84502": {
+   "n": "HSTS Missing From HTTPS Server",
+   "f": "Web Servers",
+   "c": "cry"
+  },
+  "86420": {
+   "n": "Ethernet MAC Addresses",
+   "f": "General",
+   "c": "inv"
+  },
+  "90707": {
+   "n": "SSH SCP Protocol Detection",
+   "f": "Misc.",
+   "c": "exp"
+  },
+  "91815": {
+   "n": "Web Application Sitemap",
+   "f": "Web Servers",
+   "c": "web"
+  },
+  "92363": {
+   "n": "Microsoft Windows Device Logs",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "92364": {
+   "n": "Microsoft Windows Environment Variables",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "92365": {
+   "n": "Microsoft Windows Hosts File",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "92366": {
+   "n": "Microsoft Windows Last Boot Time",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "92367": {
+   "n": "Microsoft Windows PowerShell Execution Policy",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "92368": {
+   "n": "Microsoft Windows Scripting Host Settings",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "92369": {
+   "n": "Microsoft Windows Time Zone Information",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "92370": {
+   "n": "Microsoft Windows ARP Table",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "92371": {
+   "n": "Microsoft Windows DNS Cache",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "92372": {
+   "n": "Microsoft Windows NetBIOS over TCP/IP Info",
+   "f": "Windows",
+   "c": "exp"
+  },
+  "92415": {
+   "n": "Application Compatibility Cache",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "92421": {
+   "n": "Internet Explorer Typed URLs",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "92424": {
+   "n": "MUICache Program Execution History",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "92429": {
+   "n": "Recycle Bin Files",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "92434": {
+   "n": "User Download Folder Files",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "92435": {
+   "n": "UserAssist Execution History",
+   "f": "Windows",
+   "c": "hunt"
+  },
+  "93962": {
+   "n": "Microsoft Security Rollup Enumeration",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "94761": {
+   "n": "SSL Root Certification Authority Certificate Information",
+   "f": "General",
+   "c": "cry"
+  },
+  "95928": {
+   "n": "Linux User List Enumeration",
+   "f": "General",
+   "c": "iam"
+  },
+  "97993": {
+   "n": "OS Identification and Installed Software Enumeration over SSH v2 (Using New SSH Library)",
+   "f": "Misc.",
+   "c": "scan"
+  },
+  "99364": {
+   "n": "Microsoft .NET Security Rollup Enumeration",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "100574": {
+   "n": "Tenable Nessus Agent Installed (Windows)",
+   "f": "Windows",
+   "c": "scan"
+  },
+  "100871": {
+   "n": "Microsoft Windows SMB Versions Supported (remote check)",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "103871": {
+   "n": "Microsoft Windows Network Adapters",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "104410": {
+   "n": "Target Credential Status by Authentication Protocol - Failure for Provided Credentials",
+   "f": "Settings",
+   "c": "scan"
+  },
+  "105793": {
+   "n": "VMware Tools Detection",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "106716": {
+   "n": "Microsoft Windows SMB2 and SMB3 Dialects Supported (remote check)",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "110095": {
+   "n": "Target Credential Issues by Authentication Protocol - No Issues Found",
+   "f": "Settings",
+   "c": "scan"
+  },
+  "110483": {
+   "n": "Unix / Linux Running Processes Information",
+   "f": "General",
+   "c": "hunt"
+  },
+  "117887": {
+   "n": "OS Security Patch Assessment Available",
+   "f": "Settings",
+   "c": "scan"
+  },
+  "118237": {
+   "n": "JAR File Detection for Linux/UNIX",
+   "f": "Misc.",
+   "c": "sw"
+  },
+  "121010": {
+   "n": "TLS Version 1.1 Protocol Detection",
+   "f": "Service detection",
+   "c": "cry"
+  },
+  "125835": {
+   "n": "Microsoft Remote Desktop Connection Installed",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "126527": {
+   "n": "Microsoft Windows SAM user enumeration",
+   "f": "Windows : User management",
+   "c": "iam"
+  },
+  "131023": {
+   "n": "Windows Defender Installed",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "132634": {
+   "n": "Deprecated SSLv2 Connection Attempts",
+   "f": "General",
+   "c": "cry"
+  },
+  "133964": {
+   "n": "SELinux Status Check",
+   "f": "General",
+   "c": "hard"
+  },
+  "136318": {
+   "n": "TLS Version 1.2 Protocol Detection",
+   "f": "Service detection",
+   "c": "cry"
+  },
+  "138330": {
+   "n": "TLS Version 1.3 Protocol Detection",
+   "f": "Service detection",
+   "c": "cry"
+  },
+  "139785": {
+   "n": "DISM Package List (Windows)",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "141118": {
+   "n": "Target Credential Status by Authentication Protocol - Valid Credentials Provided",
+   "f": "Settings",
+   "c": "scan"
+  },
+  "148541": {
+   "n": "Windows Language Settings Detection",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "149334": {
+   "n": "SSH Password Authentication Accepted",
+   "f": "Service detection",
+   "c": "cry"
+  },
+  "151440": {
+   "n": "Microsoft Windows Print Spooler Service Enabled",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "151883": {
+   "n": "Libgcrypt Installed (Linux/UNIX)",
+   "f": "Misc.",
+   "c": "sw"
+  },
+  "152742": {
+   "n": "Unix Software Discovery Commands Available",
+   "f": "Settings",
+   "c": "scan"
+  },
+  "153588": {
+   "n": "SSH SHA-1 HMAC Algorithms Enabled",
+   "f": "Misc.",
+   "c": "cry"
+  },
+  "155963": {
+   "n": "Windows Printer Driver Enumeration",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "156899": {
+   "n": "SSL/TLS Recommended Cipher Suites",
+   "f": "General",
+   "c": "cry"
+  },
+  "157358": {
+   "n": "Linux Mounted Devices",
+   "f": "General",
+   "c": "hunt"
+  },
+  "159817": {
+   "n": "Windows Credential Guard Status",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "159929": {
+   "n": "Windows LSA Protection Status",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "160301": {
+   "n": "Link-Local Multicast Name Resolution (LLMNR) Service Detection",
+   "f": "Service detection",
+   "c": "exp"
+  },
+  "160486": {
+   "n": "Server Message Block (SMB) Protocol Version Detection",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "160576": {
+   "n": "Windows Services Registry ACL",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "161502": {
+   "n": "Microsoft Windows Logged On Users",
+   "f": "Windows",
+   "c": "iam"
+  },
+  "161691": {
+   "n": "The Microsoft Windows Support Diagnostic Tool (MSDT) RCE Workaround Detection (CVE-2022-30190)",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "162174": {
+   "n": "Windows Always Installed Elevated Status",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "162560": {
+   "n": "Microsoft Internet Explorer Installed",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "164690": {
+   "n": "Windows Disabled Command Prompt Enumeration",
+   "f": "Windows",
+   "c": "hard"
+  },
+  "168007": {
+   "n": "OpenSSL Installed (Linux)",
+   "f": "Misc.",
+   "c": "sw"
+  },
+  "168149": {
+   "n": "OpenSSL Detection (Windows)",
+   "f": "Misc.",
+   "c": "sw"
+  },
+  "168980": {
+   "n": "Enumerate the PATH Variables",
+   "f": "General",
+   "c": "hunt"
+  },
+  "170170": {
+   "n": "Enumerate the Network Interface configuration via SSH",
+   "f": "General",
+   "c": "inv"
+  },
+  "170631": {
+   "n": "Host Active Directory Configuration (Windows)",
+   "f": "Windows",
+   "c": "iam"
+  },
+  "171077": {
+   "n": "SQLite Detection (Windows)",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "171410": {
+   "n": "IP Assignment Method Detection",
+   "f": "General",
+   "c": "inv"
+  },
+  "171860": {
+   "n": "Curl Installed (Windows)",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "171956": {
+   "n": "Windows Enumerate Accounts",
+   "f": "Windows",
+   "c": "iam"
+  },
+  "174788": {
+   "n": "SQLite Local Detection (Linux / Unix)",
+   "f": "Web Servers",
+   "c": "sw"
+  },
+  "178102": {
+   "n": "Microsoft Windows Installed Software Version Enumeration",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "179200": {
+   "n": "Enumerate the Network Routing configuration via SSH",
+   "f": "General",
+   "c": "inv"
+  },
+  "179947": {
+   "n": "Intel CPUID detection",
+   "f": "Service detection",
+   "c": "inv"
+  },
+  "181418": {
+   "n": "OpenSSH Detection",
+   "f": "Misc.",
+   "c": "sw"
+  },
+  "182774": {
+   "n": "Curl Installed (Linux / Unix)",
+   "f": "Misc.",
+   "c": "sw"
+  },
+  "182848": {
+   "n": "libcurl Installed (Linux / Unix)",
+   "f": "Misc.",
+   "c": "sw"
+  },
+  "186361": {
+   "n": "VMWare Tools or Open VM Tools Installed (Linux)",
+   "f": "Misc.",
+   "c": "sw"
+  },
+  "187318": {
+   "n": "Microsoft Windows Installed",
+   "f": "Windows",
+   "c": "inv"
+  },
+  "189731": {
+   "n": "Vim Installed (Linux)",
+   "f": "Misc.",
+   "c": "sw"
+  },
+  "192709": {
+   "n": "Tukaani XZ Utils Installed (Linux / Unix)",
+   "f": "Misc.",
+   "c": "sw"
+  },
+  "193143": {
+   "n": "Linux Time Zone Information",
+   "f": "General",
+   "c": "inv"
+  },
+  "200493": {
+   "n": "Microsoft Windows Start Menu Software Version Enumeration",
+   "f": "Windows",
+   "c": "sw"
+  },
+  "209654": {
+   "n": "OS Fingerprints Detected",
+   "f": "General",
+   "c": "inv"
+  },
+  "277650": {
+   "n": "Remote Services Not Using Post-Quantum Ciphers",
+   "f": "General",
+   "c": "cry"
+  },
+  "277654": {
+   "n": "TLS Supported Groups",
+   "f": "General",
+   "c": "cry"
+  },
+  "764522": {
+   "n": "Automation Message Specification (AMS) UDP Protocol Detection",
+   "f": "SCADA",
+   "c": "ot"
+  }
+ }
+}

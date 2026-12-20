@@ -1,0 +1,37 @@
+name: "Tenable Info Plugins Action Dashboard"
+author: "Rafael Mello - Tenable Senior Security Engineer"
+description: >
+  Turns Tenable Informational (severity Info) plugin output into actions. Builds a standalone, interactive HTML
+  dashboard for the assets whose Asset Criticality Rating (ACR) is at or above a value picked on every run. 200 Info
+  plugins are mapped to 10 use cases (inventory, network exposure, crypto/TLS/SSH, scan health, software and patch,
+  identity and privilege, hardening, threat hunting, web surface, OT/ICS) and 8 owner teams. Pick a team, a use case
+  and a plugin to see every in-scope asset's output as a verdict (Action needed / Review / OK), the key facts and the
+  next step. Data comes from the Tenable MCP (ACR scope, tenant-wide counts, output samples) and from a read-only
+  customer-side collector that exports only the 200 dashboard plugins with full output, logs every API call and keeps
+  a run history. Live Refresh when served locally, CSV export per use case (findings detail or per-asset action list).
+  Read-only. English and Portuguese.
+version: "1.0.0"
+license: "MIT"
+type: "skill"
+tier: "unreviewed"
+tags:
+  - "tenable-one"
+  - "tenable-vm"
+  - "informational-plugins"
+  - "plugin-output"
+  - "acr"
+  - "exposure-management"
+  - "attack-surface"
+  - "scan-health"
+  - "credentialed-scan"
+  - "tls"
+  - "hardening"
+  - "threat-hunting"
+  - "ot-security"
+  - "csv-export"
+  - "claude-code"
+framework: "Claude Code SKILL"
+integrations:
+  - "Tenable"
+  - "Anthropic"
+date_added: 2026-12-20

@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Informational plugins action dashboard</title>
+<meta name="claude:search" content="An action dashboard for Tenable Informational plugins. Pick a use case and a team, then a plugin, to see every affected asset with its plugin output translated into a verdict (action needed, review, OK), key facts and the next step, with the raw output one click away. Dark security dashboard in English and Portuguese, like a SOC triage console or vulnerability workbench.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#44494B;--bg2:#3a3e40;--bg3:#2f3335;--bg4:#25282a;--ink:#f3f4f2;--mut:#c3c7c6;--acc:#E7FF00;--blue:#4EA5FF;--green:#71FFC6;--purple:#BB8FF2;--orange:#FF8837;--red:#FF4B4B;--line:#5a6062}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--bg4);border-bottom:1px solid var(--line)}
+.hb{max-width:1400px;margin:0 auto;padding:14px 20px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hb h1{font-size:clamp(20px,2.4vw,26px);font-weight:800}
+.hb h1 b{color:var(--acc)}
+.hr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.src{font-size:13px;padding:6px 10px;border-radius:8px;background:var(--bg2);color:var(--mut)}
+.src b{color:var(--ink)}.src b.scope{color:#1b1d1e;background:var(--acc);padding:1px 6px;border-radius:4px}
+.btn{background:var(--bg2);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:#1b1d1e;border-color:var(--acc);font-weight:700}
+.lang{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.lang button{background:none;border:0;min-height:40px;padding:0 13px}
+.lang button[aria-pressed=true]{background:var(--acc);color:#1b1d1e;font-weight:700}
+</style>
+<header>
+ <div class="hb">
+  <h1><b>Info</b> <span data-t="title">plugins · action dashboard</span></h1>
+  <div class="hr">
+   <span class="src" id="src"></span>
+   <button class="btn pri" id="refresh" data-t="refresh">Refresh data</button>
+   <button class="btn" id="hist" data-t="histB">Run history</button>
+   <label class="btn" style="display:inline-flex;align-items:center" for="file"><span data-t="load">Load collector file</span></label>
+   <input id="file" type="file" accept=".json,application/json" hidden>
+   <div class="lang" role="group" aria-label="Language"><button id="l-en" aria-pressed="true">EN</button><button id="l-pt" aria-pressed="false">PT</button></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.sel{background:var(--bg3);border-bottom:1px solid var(--line)}
+.sw{max-width:1400px;margin:0 auto;padding:14px 20px;display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:start}
+.srow>span{font-size:13px;color:var(--mut);padding-top:9px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg2);border-radius:99px;min-height:36px;padding:0 13px;font-size:14px;display:inline-flex;align-items:center;gap:7px}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--mut));flex:none}
+.chip[aria-pressed=true]{background:var(--ink);color:#1b1d1e;border-color:var(--ink);font-weight:700}
+.chip.dim{opacity:.35}
+.chip small{font-size:12px;opacity:.75}
+@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr)}.srow>span{padding:0}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chip{flex:none;white-space:nowrap}}
+</style>
+<section class="sel" aria-label="Filters">
+ <div class="sw">
+  <div class="srow"><span data-t="team">Team</span><div class="chips" id="teams"></div></div>
+  <div class="srow"><span data-t="uc">Use case</span><div class="chips" id="cats"></div></div>
+  <div class="srow"><span data-t="xRowL">Export</span><div class="chips" id="xrow"></div></div>
+ </div>
+</section>
+
+<style>
+main{max-width:1400px;margin:0 auto;padding:18px 20px 60px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.plist{background:var(--bg3);border-radius:14px;padding:10px;display:grid;gap:4px;max-height:calc(100vh - 40px);overflow:auto}
+@media(min-width:901px){.plist{position:sticky;top:12px}}
+@media(max-width:900px){.plist{max-height:340px}}
+.plh{padding:6px 8px 8px;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+.pi{text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;display:grid;gap:4px;width:100%}
+.pi:hover{background:var(--bg2)}
+.pi[aria-current=true]{background:var(--bg2);box-shadow:inset 3px 0 0 var(--acc)}
+.pi .n{font-size:14px;font-weight:600;line-height:1.25}
+.pi .m{font-size:12px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap}
+.pi.nod .n{color:var(--mut);font-weight:500}
+.chip.xbtn{border-color:var(--acc);color:var(--acc);font-weight:600}.chip.xbtn:hover{background:var(--acc);color:#1b1d1e}
+.btn.exp{width:100%;margin:0 0 8px;font-size:14px;text-align:left;padding:8px 12px;min-height:40px;border-color:var(--acc);color:var(--acc)}
+.xo{display:grid;gap:12px}
+.xo fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+.xo legend{font-size:12px;color:var(--mut);margin-bottom:4px;padding:0}
+.xo label.opt{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer;min-height:44px}
+.xo label.opt:has(input:checked){border-color:var(--acc)}
+.xo input[type=radio],.xo input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px;margin-top:2px;flex:none}
+.xo .d{font-size:13px;color:var(--mut);display:block}
+.xg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:640px){.xg{grid-template-columns:minmax(0,1fr)}}
+.xp{font-size:14px;background:var(--bg4);border-radius:8px;padding:10px 12px}
+.xp b{color:var(--acc)}
+.mini{display:flex;height:5px;border-radius:3px;overflow:hidden;background:var(--bg4)}
+.mini span{display:block;height:100%}
+</style>
+<main>
+ <nav class="plist" id="plist" aria-label="Plugins"></nav>
+
+<style>
+.det{display:grid;gap:16px}
+.ph{background:var(--bg3);border-radius:14px;padding:20px;border-top:4px solid var(--c,var(--acc))}
+.ph .k{font-size:13px;color:var(--mut);display:flex;gap:12px;flex-wrap:wrap}
+.ph h2{font-size:clamp(22px,2.6vw,30px);font-weight:800;margin:6px 0 14px}
+.gd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gd div{background:var(--bg2);border-radius:10px;padding:12px 14px}
+.gd b{display:block;font-size:12px;color:var(--acc);margin-bottom:4px;font-weight:700}
+.gd p{margin:0;font-size:15px}
+@media(max-width:760px){.gd{grid-template-columns:minmax(0,1fr)}}
+.vs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vb{background:var(--bg3);border-radius:12px;padding:12px 14px;border:2px solid transparent;text-align:left}
+.vb[aria-pressed=true]{border-color:var(--ink)}
+.vb strong{display:block;font-size:30px;font-weight:800;line-height:1;color:var(--c)}
+.vb span{font-size:13px;color:var(--mut)}
+@media(max-width:560px){.vs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bar2{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--bg4)}
+.bar2 span{height:100%}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tools input{flex:1 1 220px;background:var(--bg3);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;font-size:16px}
+.note{font-size:13px;color:var(--mut);margin:0}
+</style>
+ <section class="det" id="det" aria-live="polite"></section>
+</main>
+
+<style>
+.at{background:var(--bg3);border-radius:14px;overflow:hidden}
+.ar{border-bottom:1px solid var(--line)}
+.ar:last-child{border:0}
+.ah{width:100%;background:none;border:0;text-align:left;display:grid;grid-template-columns:minmax(0,1.3fr) 8.5em minmax(0,2fr) 1.2em;gap:12px;align-items:center;padding:12px 16px;min-height:52px}
+.ah:hover{background:var(--bg2)}
+.ah .h b{display:block;font-weight:700;overflow-wrap:anywhere}
+.ah .h small{color:var(--mut);font-size:13px}
+.ah .s{font-size:15px}
+.ah .x{color:var(--mut);transition:transform .15s}
+.ar.open .ah .x{transform:rotate(90deg)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.ab{display:none;padding:4px 16px 18px;gap:14px}
+.ar.open .ab{display:grid}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.facts div{background:var(--bg2);border-radius:8px;padding:8px 10px}
+.facts dt{font-size:12px;color:var(--mut)}
+.facts dd{margin:0;font-size:14px;overflow-wrap:anywhere}
+.tagl{display:flex;flex-wrap:wrap;gap:6px}
+.tg{font-size:13px;padding:3px 9px;border-radius:6px;background:var(--bg2);border:1px solid var(--line);overflow-wrap:anywhere}
+.tg.bad{border-color:var(--red);color:var(--red)}.tg.warn{border-color:var(--orange);color:var(--orange)}.tg.ok{border-color:var(--green);color:var(--green)}
+.next{background:color-mix(in srgb,var(--acc) 10%,var(--bg2));border-left:3px solid var(--acc);border-radius:6px;padding:10px 12px;font-size:15px}
+.next b{color:var(--acc)}
+details.raw summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:32px;display:flex;align-items:center;gap:10px}
+details.raw pre{background:var(--bg4);border-radius:8px;padding:12px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;margin:8px 0 0}
+.cpy{font-size:12px;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:4px 9px;min-height:30px}
+.more{display:flex;justify-content:center;padding:12px}
+.empty{background:var(--bg3);border-radius:14px;padding:22px}
+.empty pre{background:var(--bg4);padding:12px;border-radius:8px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace}
+@media(max-width:700px){.ah{grid-template-columns:minmax(0,1fr) auto 1.2em}.ah .s{grid-column:1/3;grid-row:2;font-size:14px;color:var(--mut)}}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,12,13,.72);display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:20;overflow:auto}
+.ov.on{display:flex}
+.dlg{background:var(--bg3);border:1px solid var(--line);border-radius:16px;max-width:720px;width:100%;padding:22px;display:grid;gap:14px}
+.dlg h3{font-size:22px;font-weight:800}
+.st{background:var(--bg2);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.st b{color:var(--acc)}
+.st p{margin:0;font-size:15px}
+.cmd{display:flex;gap:8px;align-items:stretch}
+.cmd code{flex:1;background:var(--bg4);border-radius:8px;padding:10px 12px;font:13px/1.45 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto;white-space:pre}
+.prog{font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;background:var(--bg4);border-radius:8px;padding:10px 12px;white-space:pre-wrap;max-height:220px;overflow:auto;margin:0}
+.dr{display:flex;justify-content:flex-end}
+.dlg{max-width:1100px}
+.acr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px}
+.acr input{width:6em;background:var(--bg4);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;font-size:16px}
+.hsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hs{background:var(--bg2);border-radius:10px;padding:10px 12px;display:grid;gap:4px;align-content:start;justify-items:start}
+.hs>span:first-child{font-size:12px;color:var(--mut)}
+.hs b{font-size:17px}
+@media(max-width:600px){.hsum{grid-template-columns:minmax(0,1fr)}}
+.ht{width:100%;border-collapse:collapse;font-size:14px}
+.ht th,.ht td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ht th{font-size:12px;color:var(--mut);font-weight:500;white-space:nowrap}
+.ht .num{font-variant-numeric:tabular-nums}
+.hb2{height:5px;background:var(--bg4);border-radius:3px;margin:6px 0 3px;min-width:60px}.hb2 span{display:block;height:100%;background:var(--acc);border-radius:3px}
+.src2{font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--bg4)}.src2.mcp{color:var(--purple)}.src2.collector{color:var(--blue)}
+.err{font-size:12px;color:var(--red);margin-top:4px;max-width:28em;overflow-wrap:anywhere}
+.ht code{font-size:12px;overflow-wrap:anywhere}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7.5em}.stack td::before{content:attr(data-l);float:left;width:7em;margin-left:-7.5em;color:var(--mut);font-size:12px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll(".stack td:not([data-l])")){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest("table").rows[0].cells[i]?.textContent||""}}).observe(document,{childList:true,subtree:true})</script>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dlt"><div class="dlg" id="dlg"></div></div>
+<script id="d-cat" type="application/json">__CATALOG__</script>
+<script id="d-mcp" type="application/json">__MCP__</script>
+<script id="d-col" type="application/json">__COLLECTOR__</script>
+<script id="d-hist" type="application/json">__HISTORY__</script>
+<script>
+{
+const CAT=JSON.parse(document.getElementById("d-cat").textContent);
+let MCP=JSON.parse(document.getElementById("d-mcp").textContent),COL=JSON.parse(document.getElementById("d-col").textContent);
+const TEAMS=CAT.teams,CATS=CAT.cats,D=[];
+function buildD(){D.length=0;const seen=new Set(),cn=MCP.counts||{};
+ for(const [id,m] of Object.entries(CAT.plugins)){const c=cn[id];D.push([+id,m.n,m.f,c?c.c:0,m.c]);seen.add(+id)}
+}
+buildD();
+const SERVED=/^https?:$/.test(location.protocol)&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const UI={en:{title:"plugins · action dashboard",load:"Load collector file",refresh:"Refresh data",team:"Team",uc:"Use case",all:"All",plugins:"plugins",inData:"with output",tenant:"findings tenant-wide",histB:"Run history",exp:"Export CSV",xRowL:"Export",xUcB:"Export use case to CSV",xAllB:"Export all use cases",xTx:"Show CSV text",xSelAll:"Select all",xSaved:"Saved on this machine",xEmb:"This dashboard is open inside a preview pane, which may block downloads. Open dashboard.html in your browser, or use Copy CSV / Show CSV text.",xCpFail:"Clipboard blocked here: use Show CSV text and copy it by hand.",xT:"Export CSV",xScope:"What to export",xUC:"This use case",xPl:"This plugin",xAll:"All use cases",xType:"File layout",xDet:"Findings detail",xDetD:"One row per asset, plugin and port: verdict, summary, next step, facts, ACR, AES, tags, plugin output. For filtering, pivots and evidence.",xAst:"Asset action list",xAstD:"One row per asset: counts of Action needed / Review, the plugins to fix and the next steps. Ready for tickets and owners.",xBoth:"Both files",xOpts:"Options",xRaw:"Include full plugin output",xSep:"Delimiter",xComma:"Comma (Excel EN, Python, BI tools)",xSemi:"Semicolon (Excel PT-BR / ES)",xDl:"Download CSV",xCp:"Copy CSV",xRows:"rows",xNone:"Nothing to export in this scope with the loaded data.",xDone:"Downloaded",xCopied:"Copied to clipboard",xHint:"Sorted by verdict (Action needed first), then ACR and AES. Opens in Excel with accents intact (UTF-8 BOM); values that start like a formula are prefixed with an apostrophe.",xBlocked:"If no file appears, downloads are blocked here: use Copy CSV or Show CSV text.",histT:"Run history · MCP and collector",acrQ:"Collect assets with ACR greater than or equal to",acrBad:"Enter an ACR from 0 to 10.",start:"Run collector now",r1s:"Runs the Tenable export on this machine with the ACR below and reloads the data when it finishes.",seeLog:"Open Run history to read the execution log.",never:"never",runs:"Runs recorded",s_success:"Success",s_failed:"Failed",s_partial:"Partial",s_running:"Running",h_when:"When",h_src:"Source",h_status:"Status",h_scope:"Assets in scope",h_api:"API calls / errors",h_dur:"Duration",viewLog:"View log",retries:"retries",failedPl:"Failed plugins",pulled:"plugins pulled",noHist:"No runs recorded yet.",histLive:"Live from run_history.json in Downloads/Collect_info_findings. Logs: logs/collect_&lt;time&gt;.log in the same folder.",histFile:"History as of this build. Collector logs are in Downloads/Collect_info_findings/logs/; run with --serve to read them here.",assets:"assets",what:"What it tells you",why:"Why it matters",todo:"What to do",bad:"Action needed",warn:"Review",ok:"OK",info:"Context",total:"Assets in data",search:"Filter by host, IP or text in the output",copy:"Copy list (CSV)",copied:"Copied",raw:"Raw plugin output",cut:"cut in this sample",next:"Next step",showMore:"Show more",noData:"No plugin output for this plugin in the loaded data.",noData2:"The Tenable connector returns output for 10 assets per plugin, kept only for assets in the ACR scope. Run the collector to load every asset for every plugin:",mcpS:"MCP",colS:"Collector",none:"not loaded",snapNote:"Sample from the Tenable connector: up to 10 assets for this plugin, long outputs cut. Run the collector for every asset.",
+rT:"Refresh data",rClose:"Close",r1:"Latest plugin output for every asset (collector)",r1p:"Run on the machine that has the collector and tenable_keys.conf. --serve refreshes info_findings.json and reopens this dashboard at http://127.0.0.1:8765, where this button re-runs the export by itself.",r1w:"Windows",r1n:"Without --serve, run the same command without it, then use Load collector file and pick Downloads/Collect_info_findings/info_findings.json.",r2:"Latest counts and samples from the Tenable connector (MCP)",r2p:"A web page cannot call the Tenable connector. Ask Claude to re-run the skill; it pulls the MCP data again and rebuilds this dashboard:",copy2:"Copy",running:"Export running in Tenable…",done:"Updated",failed:"Refresh failed",noPl:"No plugins for this team in this use case.",pickTeam:"Use cases this team owns are highlighted.",lastSeen:"Last seen",os:"OS",port:"Port",tags:"Tags",aid:"Asset ID",bad2:"File not recognised: expected the info_findings.json made by the collector.",showing:(a,b)=>`Showing ${a} of ${b}`},
+pt:{title:"plugins · painel de ação",load:"Carregar arquivo do coletor",refresh:"Atualizar dados",team:"Time",uc:"Caso de uso",all:"Todos",plugins:"plugins",inData:"com output",tenant:"findings no tenant (todo ACR)",histB:"Histórico",exp:"Exportar CSV",xRowL:"Exportar",xUcB:"Exportar caso de uso em CSV",xAllB:"Exportar todos os casos de uso",xTx:"Mostrar texto do CSV",xSelAll:"Selecionar tudo",xSaved:"Salvo nesta máquina",xEmb:"Este painel está aberto dentro de um painel de visualização, que pode bloquear downloads. Abra o dashboard.html no navegador, ou use Copiar CSV / Mostrar texto do CSV.",xCpFail:"Área de transferência bloqueada aqui: use Mostrar texto do CSV e copie manualmente.",xT:"Exportar CSV",xScope:"O que exportar",xUC:"Este caso de uso",xPl:"Este plugin",xAll:"Todos os casos de uso",xType:"Formato do arquivo",xDet:"Detalhe dos findings",xDetD:"Uma linha por ativo, plugin e porta: veredito, resumo, próximo passo, fatos, ACR, AES, tags, output do plugin. Para filtros, tabelas dinâmicas e evidências.",xAst:"Lista de ação por ativo",xAstD:"Uma linha por ativo: total de Ação necessária / Revisar, plugins a corrigir e próximos passos. Pronto para tickets e responsáveis.",xBoth:"Os dois arquivos",xOpts:"Opções",xRaw:"Incluir output completo do plugin",xSep:"Delimitador",xComma:"Vírgula (Excel EN, Python, ferramentas de BI)",xSemi:"Ponto e vírgula (Excel PT-BR / ES)",xDl:"Baixar CSV",xCp:"Copiar CSV",xRows:"linhas",xNone:"Nada para exportar neste escopo com os dados carregados.",xDone:"Baixado",xCopied:"Copiado para a área de transferência",xHint:"Ordenado por veredito (Ação necessária primeiro), depois ACR e AES. Abre no Excel com acentos corretos (UTF-8 BOM); valores que começam como fórmula recebem um apóstrofo.",xBlocked:"Se nenhum arquivo aparecer, downloads estão bloqueados aqui: use Copiar CSV ou Mostrar texto do CSV.",histT:"Histórico de execuções · MCP e coletor",acrQ:"Coletar ativos com ACR maior ou igual a",acrBad:"Informe um ACR de 0 a 10.",start:"Rodar o coletor agora",r1s:"Roda o export da Tenable nesta máquina com o ACR abaixo e recarrega os dados ao terminar.",seeLog:"Abra o Histórico para ler o log de execução.",never:"nunca",runs:"Execuções registradas",s_success:"Sucesso",s_failed:"Falhou",s_partial:"Parcial",s_running:"Rodando",h_when:"Quando",h_src:"Origem",h_status:"Status",h_scope:"Ativos no escopo",h_api:"Chamadas API / erros",h_dur:"Duração",viewLog:"Ver log",retries:"retentativas",failedPl:"Plugins com falha",pulled:"plugins coletados",noHist:"Nenhuma execução registrada ainda.",histLive:"Ao vivo do run_history.json em Downloads/Collect_info_findings. Logs: logs/collect_&lt;hora&gt;.log na mesma pasta.",histFile:"Histórico até este build. Os logs do coletor ficam em Downloads/Collect_info_findings/logs/; rode com --serve para lê-los aqui.",assets:"ativos",what:"O que ele mostra",why:"Por que importa",todo:"O que fazer",bad:"Ação necessária",warn:"Revisar",ok:"OK",info:"Contexto",total:"Ativos nos dados",search:"Filtrar por host, IP ou texto do output",copy:"Copiar lista (CSV)",copied:"Copiado",raw:"Output bruto do plugin",cut:"cortado nesta amostra",next:"Próximo passo",showMore:"Mostrar mais",noData:"Não há output deste plugin nos dados carregados.",noData2:"O conector Tenable retorna output de 10 ativos por plugin, mantidos só para ativos no escopo de ACR. Rode o coletor para carregar todos os ativos de todos os plugins:",mcpS:"MCP",colS:"Coletor",none:"não carregado",snapNote:"Amostra do conector Tenable: até 10 ativos deste plugin, outputs longos cortados. Rode o coletor para ver todos os ativos.",
+rT:"Atualizar dados",rClose:"Fechar",r1:"Output mais recente de todos os ativos (coletor)",r1p:"Rode na máquina que tem o coletor e o tenable_keys.conf. O --serve atualiza o info_findings.json e reabre este painel em http://127.0.0.1:8765, onde este botão refaz o export sozinho.",r1w:"Windows",r1n:"Sem --serve, rode o mesmo comando sem ele e use Carregar arquivo do coletor com Downloads/Collect_info_findings/info_findings.json.",r2:"Contagens e amostras mais recentes do conector Tenable (MCP)",r2p:"Uma página web não consegue chamar o conector Tenable. Peça ao Claude para rodar a skill de novo; ele coleta o MCP e reconstrói este painel:",copy2:"Copiar",running:"Export rodando no Tenable…",done:"Atualizado",failed:"Falha na atualização",noPl:"Nenhum plugin deste time neste caso de uso.",pickTeam:"Os casos de uso deste time estão destacados.",lastSeen:"Última vez visto",os:"SO",port:"Porta",tags:"Tags",aid:"Asset ID",bad2:"Arquivo não reconhecido: esperado o info_findings.json gerado pelo coletor.",showing:(a,b)=>`Mostrando ${a} de ${b}`}};
+const VC={bad:"var(--red)",warn:"var(--orange)",ok:"var(--green)",info:"var(--blue)"};
+const VORD=["bad","warn","ok","info"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T=(en,pt)=>[en,pt];
+const lines=o=>o.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+const grab=(o,re)=>{const m=o.match(re);return m?m[1].trim():""};
+const uniq=a=>[...new Set(a)];
+const R=(v,s,facts=[],tags=[],next)=>({v,s,facts,tags,next});
+
+/* ---------- per-plugin guidance: what it tells you / what to do ---------- */
+const G={
+149334:[T("The SSH service accepts password authentication.","O serviço SSH aceita autenticação por senha."),T("Set PasswordAuthentication no in sshd_config and use keys or certificates; at minimum add fail2ban and MFA.","Defina PasswordAuthentication no no sshd_config e use chaves ou certificados; no mínimo, fail2ban e MFA.")],
+56984:[T("Which SSL/TLS versions each port accepts.","Quais versões de SSL/TLS cada porta aceita."),T("Disable SSLv2/v3, TLS 1.0 and 1.1 on every port flagged; keep TLS 1.2 and 1.3.","Desabilite SSLv2/v3, TLS 1.0 e 1.1 nas portas marcadas; mantenha TLS 1.2 e 1.3.")],
+121010:[T("The port still negotiates TLS 1.1.","A porta ainda negocia TLS 1.1."),T("Disable TLS 1.1 in the service or OS crypto policy.","Desabilite TLS 1.1 no serviço ou na política de criptografia do SO.")],
+132634:[T("The service still answers SSLv2 handshakes.","O serviço ainda responde a handshakes SSLv2."),T("Remove SSLv2 support from the service configuration.","Remova o suporte a SSLv2 da configuração do serviço.")],
+10863:[T("The certificate served on the port: subject, issuer, algorithm and validity.","O certificado da porta: subject, emissor, algoritmo e validade."),T("Renew expired or expiring certificates, replace SHA-1 signatures and self-signed certs on production services with certs from your CA.","Renove certificados vencidos ou a vencer, troque assinaturas SHA-1 e certificados autoassinados em produção por certificados da sua CA.")],
+45410:[T("The certificate name does not match the host name the scanner used.","O nome do certificado não bate com o hostname usado pelo scanner."),T("Reissue the certificate with the correct CN/SAN, or confirm the asset name in the CMDB.","Reemita o certificado com o CN/SAN correto ou confirme o nome do ativo na CMDB.")],
+153588:[T("SSH offers SHA-1 based MAC algorithms.","O SSH oferece algoritmos MAC baseados em SHA-1."),T("Remove hmac-sha1* from the MACs line in sshd_config (or the device's SSH policy).","Remova hmac-sha1* da linha MACs do sshd_config (ou da política SSH do equipamento).")],
+159929:[T("Whether LSASS runs as a protected process (RunAsPPL).","Se o LSASS roda como processo protegido (RunAsPPL)."),T("Set HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\RunAsPPL = 1 by GPO, test drivers, reboot.","Defina HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\RunAsPPL = 1 por GPO, teste drivers e reinicie.")],
+159817:[T("Whether Windows Credential Guard is running.","Se o Windows Credential Guard está ativo."),T("Enable Credential Guard (VBS) by GPO or Intune on supported hardware.","Habilite o Credential Guard (VBS) por GPO ou Intune em hardware compatível.")],
+162174:[T("Whether AlwaysInstallElevated is set for the machine or any user hive.","Se o AlwaysInstallElevated está ativo na máquina ou em algum hive de usuário."),T("Where enabled, set both HKLM and HKCU AlwaysInstallElevated to 0.","Onde estiver ativo, defina AlwaysInstallElevated = 0 em HKLM e HKCU.")],
+151440:[T("The Print Spooler service is running.","O serviço Print Spooler está em execução."),T("Disable the Spooler on servers and domain controllers that are not print servers.","Desative o Spooler em servidores e DCs que não são servidores de impressão.")],
+100871:[T("SMB protocol versions the host accepts.","Versões de SMB aceitas pelo host."),T("Disable SMBv1 (Set-SmbServerConfiguration -EnableSMB1Protocol $false) and retire hosts that need it.","Desabilite o SMBv1 (Set-SmbServerConfiguration -EnableSMB1Protocol $false) e aposente hosts que dependem dele.")],
+160301:[T("Whether LLMNR has been turned off by policy.","Se o LLMNR foi desabilitado por política."),T("GPO: Computer Configuration > Administrative Templates > Network > DNS Client > Turn off multicast name resolution = Enabled.","GPO: Computer Configuration > Administrative Templates > Network > DNS Client > Turn off multicast name resolution = Enabled.")],
+21745:[T("Local security checks could not run, so patch status for this host is unknown.","Os local checks não rodaram, então o status de patch do host é desconhecido."),T("Fix the cause shown (closed port, bad credential, KEX error) and rescan. Until then, treat the host as unassessed.","Corrija a causa mostrada (porta fechada, credencial, erro de KEX) e reescaneie. Até lá, trate o host como não avaliado.")],
+104410:[T("The scan credentials were rejected on this host.","As credenciais do scan foram rejeitadas neste host."),T("Check the account, password vault sync and rate limiting for the protocol and user shown.","Verifique a conta, a sincronização do cofre de senhas e o rate limiting para o protocolo e usuário mostrados.")],
+19506:[T("How the scan ran: policy, credentialed or not, duration, plugin feed.","Como o scan rodou: policy, credenciado ou não, duração, feed de plugins."),T("Hosts with Credentialed checks : no need credentials before their results can be trusted.","Hosts com Credentialed checks : no precisam de credencial antes de confiar no resultado.")],
+11936:[T("The operating system the scanner identified, with confidence and method.","O sistema operacional identificado, com confiança e método."),T("Plan replacement for end-of-life OS; add credentials where the guess is low-confidence.","Planeje a troca de SO fora de suporte; adicione credencial onde a identificação tem baixa confiança.")],
+56468:[T("When the host last booted.","Quando o host foi reiniciado pela última vez."),T("Hosts up for weeks may have patches installed but not active: schedule the reboot.","Hosts ligados há semanas podem ter patch instalado mas não ativo: agende o reboot.")],
+92366:[T("When the Windows host last booted.","Quando o host Windows foi reiniciado pela última vez."),T("Schedule reboots for hosts with pending patch activation.","Agende reboot dos hosts com ativação de patch pendente.")],
+22964:[T("The service the scanner found listening on the port.","O serviço que o scanner encontrou escutando na porta."),T("Compare against the approved service list for the asset; close what is not needed.","Compare com a lista de serviços aprovados do ativo; feche o que não é necessário.")],
+66334:[T("The fewest actions (patches, upgrades) that close this host's vulnerabilities.","O menor conjunto de ações (patches, upgrades) que fecha as vulnerabilidades do host."),T("Hand this list to the asset owner as the remediation ticket.","Entregue esta lista ao dono do ativo como ticket de remediação.")],
+10902:[T("Who is in the local Administrators group.","Quem está no grupo Administrators local."),T("Remove named users and unknown SIDs; keep only the built-in account and managed admin groups (use LAPS).","Remova usuários nominais e SIDs desconhecidos; mantenha só a conta built-in e grupos gerenciados (use LAPS).")],
+83303:[T("Unlocked local Linux accounts whose password never expires.","Contas Linux locais desbloqueadas com senha que nunca expira."),T("Set maximum password age (chage -M) or lock the account; prefer key-based root access via sudo.","Defina idade máxima da senha (chage -M) ou bloqueie a conta; prefira acesso via sudo com chave.")],
+11457:[T("How many domain logons Windows caches locally.","Quantos logons de domínio o Windows guarda em cache."),T("Set CachedLogonsCount to 4 or fewer (0-1 on servers) by GPO.","Defina CachedLogonsCount para 4 ou menos (0-1 em servidores) por GPO.")],
+16193:[T("The antivirus product, version and signature level found.","O antivírus, versão e nível de assinaturas encontrados."),T("Update outdated platforms and confirm signatures are current; hosts missing here need AV/EDR coverage.","Atualize plataformas antigas e confirme assinaturas em dia; hosts ausentes aqui precisam de AV/EDR.")],
+92365:[T("Hash of the Windows hosts file.","Hash do arquivo hosts do Windows."),T("Hosts whose hash differs from the fleet baseline may have redirected names: review the file.","Hosts com hash diferente da baseline podem ter nomes redirecionados: revise o arquivo.")],
+43111:[T("HTTP methods the web server accepts per directory.","Métodos HTTP aceitos pelo servidor web por diretório."),T("Allow only GET, HEAD, POST (and OPTIONS if needed); disable TRACE, PUT, DELETE and WebDAV verbs.","Permita só GET, HEAD, POST (e OPTIONS se preciso); desative TRACE, PUT, DELETE e verbos WebDAV.")],
+91:[T("An EtherNet/IP (CIP) industrial device answered the scanner.","Um dispositivo industrial EtherNet/IP (CIP) respondeu ao scanner."),T("Confirm the device sits in an OT zone and that only engineering stations can reach port 44818.","Confirme que o dispositivo está numa zona OT e que só estações de engenharia alcançam a porta 44818.")],
+93:[T("A Siemens S7 PLC answered the scanner.","Um PLC Siemens S7 respondeu ao scanner."),T("Restrict TCP/102 to engineering workstations; tag the PLC as a Crown Jewel.","Restrinja TCP/102 às estações de engenharia; marque o PLC como Crown Jewel.")],
+764522:[T("A Beckhoff ADS/AMS device answered on UDP.","Um dispositivo Beckhoff ADS/AMS respondeu via UDP."),T("Restrict ADS ports (48898/48899) to engineering hosts.","Restrinja as portas ADS (48898/48899) às estações de engenharia.")],
+168007:[T("OpenSSL installs, paths and versions on the host.","Instalações do OpenSSL, caminhos e versões no host."),T("Upgrade end-of-life 1.0.x/1.1.x builds; bundled copies are updated with their product.","Atualize builds 1.0.x/1.1.x fora de suporte; cópias embarcadas são atualizadas com o produto.")],
+84502:[T("The HTTPS site does not send Strict-Transport-Security.","O site HTTPS não envia Strict-Transport-Security."),T("Add Strict-Transport-Security: max-age=31536000; includeSubDomains.","Adicione Strict-Transport-Security: max-age=31536000; includeSubDomains.")],
+277650:[T("Remote services that do not offer post-quantum key exchange.","Serviços remotos sem troca de chaves pós-quântica."),T("Track as crypto-agility backlog; prioritise long-lived sensitive data flows.","Trate como backlog de crypto-agility; priorize fluxos de dados sensíveis de longa duração.")],
+70329:[T("Running Windows processes with path, PID and user.","Processos Windows em execução com caminho, PID e usuário."),T("Stack across hosts: investigate rare binaries and processes running from user or temp folders.","Faça stacking entre hosts: investigue binários raros e processos rodando de pastas de usuário ou temp.")],
+70624:[T("Everything configured to start automatically (AutoRuns).","Tudo configurado para iniciar automaticamente (AutoRuns)."),T("Compare with the baseline; unsigned or user-path entries are persistence leads.","Compare com a baseline; entradas sem assinatura ou em pastas de usuário são pistas de persistência.")]
+};
+
+/* ---------- parsers: raw output -> verdict, summary, facts, tags ---------- */
+const P={};
+P[149334]=()=>R("bad",T("SSH accepts password logins","SSH aceita login por senha"));
+P[121010]=()=>R("bad",T("TLS 1.1 enabled","TLS 1.1 habilitado"));
+P[132634]=()=>R("bad",T("Answers SSLv2 handshakes","Responde a handshakes SSLv2"));
+P[56984]=o=>{const v=uniq((o.match(/SSLv[23]|TLSv1\.[0-3]|TLSv1(?![.\d])/g)||[]).map(x=>x==="TLSv1"?"TLSv1.0":x)).sort();const old=v.filter(x=>/SSL|1\.0|1\.1/.test(x));
+ return R(old.length?"bad":"ok",old.length?T("Deprecated: "+old.join(", "),"Obsoletos: "+old.join(", ")):T("TLS 1.2+ only","Só TLS 1.2+"),[],v.map(x=>[x,/SSL|1\.0|1\.1/.test(x)?"bad":"ok"]))};
+P[159929]=o=>/RunAsPPL\s*[:=]\s*[12]|is enabled/i.test(o)&&!/not found|disabled|not enabled/i.test(o)?R("ok",T("LSA protection on","LSA protection ativo")):R("bad",T("LSA protection off: RunAsPPL not set","LSA protection desligado: RunAsPPL ausente"),[["Key","HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\RunAsPPL"]]);
+P[159817]=o=>/not (running|enabled|configured)|disabled|off/i.test(o)?R("bad",T("Credential Guard not running","Credential Guard inativo")):R("ok",T("Credential Guard running","Credential Guard ativo"));
+P[162174]=o=>{const on=lines(o).filter(l=>/policy is enabled/i.test(l)&&!/not enabled/i.test(l));const hives=lines(o).length;
+ return on.length?R("bad",T("Enabled: any user can install MSI as SYSTEM","Ativo: qualquer usuário instala MSI como SYSTEM"),[["Hives",on.join("; ")]]):R("ok",T(`Not enabled (${hives} hive${hives>1?"s":""} checked)`,`Não ativo (${hives} hive${hives>1?"s":""} verificado${hives>1?"s":""})`))};
+P[151440]=()=>R("bad",T("Print Spooler running","Print Spooler em execução"));
+P[100871]=o=>{const v=uniq(o.match(/SMBv\d/g)||[]);return R(v.includes("SMBv1")?"bad":"ok",v.includes("SMBv1")?T("SMBv1 enabled","SMBv1 habilitado"):T("SMBv2+ only","Só SMBv2+"),[],v.map(x=>[x,x==="SMBv1"?"bad":"ok"]))};
+P[160301]=o=>/EnableMulticast\D*0/.test(o)&&!/not found/i.test(o)?R("ok",T("LLMNR disabled by policy","LLMNR desabilitado por política")):R("bad",T("LLMNR not disabled by GPO","LLMNR não desabilitado por GPO"),[["Key","HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient\\EnableMulticast"]]);
+P[21745]=o=>{const err=uniq(lines(o).filter(l=>/^- /.test(l)&&!/Plugin\s*:/.test(l)).map(l=>l.slice(2)));const pr=uniq([...o.matchAll(/Protocol\s*:\s*(\w+)/g)].map(m=>m[1]));const msg=grab(o,/Message\s*:\s*\n?(.+)/);
+ return R("bad",T("Patch checks did not run: "+(err[0]||msg||"see output"),"Patch checks não rodaram: "+(err[0]||msg||"ver output")),[["Protocol",pr.join(", ")],["Message",msg]].filter(f=>f[1]),err.map(e=>[e,"bad"]))};
+P[104410]=o=>{const pr=grab(o,/Protocol\s*:\s*(\w+)/),pt=grab(o,/Port\s*:\s*(\d+)/),us=uniq([...o.matchAll(/User\s*:\s*(\S+)/g)].map(m=>m[1])),msg=grab(o,/Message\s*:\s*\n?(.+)/);
+ return R("bad",T(`Login failed: ${pr}/${pt} as ${us.join(", ")}`,`Login falhou: ${pr}/${pt} como ${us.join(", ")}`),[["Protocol",pr],["Port",pt],["User",us.join(", ")],["Message",msg]].filter(f=>f[1]))};
+P[19506]=o=>{const c=grab(o,/Credentialed checks\s*:\s*(.+)/i),f=[["Scan policy",grab(o,/Scan policy used\s*:\s*(.+)/i)],["Credentialed",c],["Scan start",grab(o,/Scan Start Date\s*:\s*(.+)/i)],["Duration",grab(o,/Scan duration\s*:\s*(.+)/i)],["Feed",grab(o,/Plugin feed version\s*:\s*(.+)/i)]].filter(x=>x[1]);
+ return /^no/i.test(c)?R("bad",T("Not credentialed","Sem credencial"),f):c?R("ok",T("Credentialed: "+c,"Credenciado: "+c),f):R("info",T("Scan metadata","Metadados do scan"),f)};
+for(const id of [117887,141118,110095])P[id]=o=>R("ok",T("Credentialed assessment working","Avaliação credenciada funcionando"),[],[],null);
+P[10863]=o=>{const subj=grab(o,/Subject Name:[\s\S]*?Common Name:\s*(.+)/),iss=grab(o,/Issuer Name:[\s\S]*?Common Name:\s*(.+)/),sig=grab(o,/Signature Algorithm:\s*(.+)/),na=grab(o,/Not Valid After:\s*(.+)/),key=grab(o,/Key Length:\s*(.+)/);
+ const f=[["Subject CN",subj],["Issuer CN",iss],["Signature",sig],["Valid until",na],["Key",key]].filter(x=>x[1]);const self=subj&&iss&&subj===iss;const tg=[];
+ if(self)tg.push([T("self-signed","autoassinado"),"warn"]);if(/SHA-1|MD5/i.test(sig))tg.push([sig.split(" ")[0],"bad"]);
+ if(!na)return R(self||/SHA-1|MD5/i.test(sig)?"warn":"info",T("Expiry date cut from this sample","Data de validade cortada nesta amostra"),f,tg);
+ const d=Math.round((Date.parse(na.replace(" GMT","Z").replace(/(\d\d:\d\d:\d\d) (\d{4})Z/,"$2 $1Z"))-Date.now())/864e5);
+ if(isNaN(d))return R("info",T("Valid until "+na,"Válido até "+na),f,tg);
+ if(d<0)return R("bad",T(`Expired ${-d} day${d===-1?"":"s"} ago`,`Vencido há ${-d} dias`),f,tg);
+ if(/SHA-1|MD5/i.test(sig))return R("bad",T("Weak signature: "+sig,"Assinatura fraca: "+sig),f,tg);
+ if(d<30)return R("warn",T(`Expires in ${d} days`,`Vence em ${d} dias`),f,tg);
+ return R(self?"warn":"ok",self?T(`Self-signed, ${d} days left`,`Autoassinado, ${d} dias restantes`):T(`Valid, ${d} days left`,`Válido, ${d} dias restantes`),f,tg)};
+P[45410]=o=>{const k=grab(o,/known by Nessus (?:is|are)\s*:\s*\n\s*(.+)/),c=grab(o,/Common Name in the certificate is\s*:\s*\n\s*(.+)/);return R("warn",T(`Cert CN "${c}" ≠ host "${k}"`,`CN do cert "${c}" ≠ host "${k}"`),[["Host name",k],["Certificate CN",c]])};
+P[153588]=o=>{const a=uniq((o.match(/hmac-sha1[\w@.-]*/g)||[]));return R("warn",T("SHA-1 MACs offered: "+a.join(", "),"MACs SHA-1 oferecidos: "+a.join(", ")),[],a.map(x=>[x,"warn"]))};
+const EOL=/Windows (XP|Vista|7|8(\.1)?\b|Server 2003|Server 2008|Server 2012)|CentOS( Linux release)? [5-7]\b|CentOS[- ]?[5-7]|Debian [5-9]\b|Kernel 2\.6|Red Hat Enterprise Linux [4-7]\b|Ubuntu 1[0-8]\./i;
+P[11936]=o=>{const os=grab(o,/Remote operating system\s*:\s*(.+)/),c=+grab(o,/Confidence level\s*:\s*(\d+)/),m=grab(o,/Method\s*:\s*(.+)/);const f=[["OS",os],["Confidence",c?c+"%":""],["Method",m]].filter(x=>x[1]);
+ if(EOL.test(os))return R("warn",T("End-of-life OS: "+os,"SO fora de suporte: "+os),f);if(c&&c<80)return R("warn",T(`Low-confidence guess (${c}%): ${os}`,`Identificação de baixa confiança (${c}%): ${os}`),f);return R("info",T(os,os),f)};
+const boot=o=>{if(/not yet been rebooted/i.test(o))return R("info",T("No reboot recorded in the log","Nenhum reboot registrado no log"));
+ const w=o.match(/(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)\.\d+([+-]\d+)/);if(w){const t=Date.UTC(+w[1],w[2]-1,+w[3],+w[4],+w[5])-(+w[7])*6e4,d=Math.floor((Date.now()-t)/864e5),ds=new Date(t).toISOString().slice(0,10);
+  return R(d>=30?"warn":"ok",T(`Up ${d} days (last boot ${ds})`,`Ligado há ${d} dias (último boot ${ds})`),[["Last boot",ds],["Days up",d]])}
+ const l=grab(o,/system boot\s+\S+\s+(\w{3} \w{3}\s+\d+ \d\d:\d\d)/);return l?R("info",T("Last boot "+l+" (year not in log)","Último boot "+l+" (ano fora do log)")):null};
+P[56468]=boot;P[92366]=boot;
+P[22964]=o=>R("info",T(lines(o).pop()||o,lines(o).pop()||o));
+P[66334]=o=>{const n=/following action\b/.test(o)?1:+grab(o,/following (\d+) actions/)||0;const kb=uniq(o.match(/KB\d{6,7}/g)||[]);const ti=[...o.matchAll(/\[ (.+?) \]/g)].map(m=>m[1]);
+ return R(n>=10?"bad":n?"warn":"ok",T(`${n} remediation action${n===1?"":"s"}`,`${n} ação${n===1?"":"ões"} de remediação`),[["Actions",n],["KBs",kb.slice(0,8).join(", ")+(kb.length>8?` +${kb.length-8}`:"")]].filter(x=>x[1]),ti.map(t=>[t,"warn"]))};
+P[10902]=o=>{const m=[...o.matchAll(/- (.+?) \((User|Group|Unknown|Well Known Group)\)/g)].map(x=>[x[1],x[2]]);const unk=m.filter(x=>x[1]==="Unknown").length,us=m.filter(x=>x[1]==="User"&&!/\\Administrator$/i.test(x[0])).length;
+ const v=unk||us>1?"warn":"ok";return R(v,T(`${m.length} members: ${us} named user${us===1?"":"s"}${unk?`, ${unk} unknown SID`:""}`,`${m.length} membros: ${us} usuário${us===1?"":"s"} nominal${us===1?"":"is"}${unk?`, ${unk} SID desconhecido`:""}`),[],m.map(x=>[x[0]+" · "+x[1],x[1]==="Unknown"?"bad":x[1]==="User"&&!/\\Administrator$/i.test(x[0])?"warn":""]))};
+P[83303]=o=>{const u=lines(o).filter(l=>/^- /.test(l)).map(l=>l.slice(2));return R(u.includes("root")?"bad":"warn",T("Never-expiring: "+u.join(", "),"Nunca expira: "+u.join(", ")),[],u.map(x=>[x,x==="root"?"bad":"warn"]))};
+P[11457]=o=>{const n=+grab(o,/Max cached logons\s*:\s*(\d+)/);return R(n>4?(n>=25?"bad":"warn"):"ok",T(`Caches ${n} logons (CIS: 4 or fewer)`,`Guarda ${n} logons (CIS: 4 ou menos)`),[["CachedLogonsCount",n]])};
+P[16193]=o=>{const p=grab(o,/Product name\s*:\s*(.+)/),v=grab(o,/\bVersion\s*:\s*(.+)/),e=grab(o,/Engine version\s*:\s*(.+)/),s=grab(o,/Antivirus signature version\s*:\s*(.+)/);const old=/^4\.(1[0-7]|[0-9])\./.test(v);
+ return R(old?"warn":"ok",old?T(`${p} on an outdated platform (${v})`,`${p} em plataforma desatualizada (${v})`):T(`${p} ${v}`,`${p} ${v}`),[["Product",p],["Platform",v],["Engine",e],["Signatures",s]].filter(x=>x[1]))};
+P[92365]=(o,c)=>{const h=grab(o,/SHA-256:\s*(\w+)/);return c.maj&&h&&h!==c.maj?R("warn",T("Differs from the fleet baseline","Diferente da baseline da frota"),[["SHA-256",h]]):R("ok",T("Matches the fleet baseline","Igual à baseline da frota"),[["SHA-256",h]])};
+const RISKY=["PUT","DELETE","TRACE","CONNECT","MOVE","COPY","PROPPATCH","MKCOL","DEBUG","LOCK"];
+P[43111]=o=>{const ms=uniq([...o.matchAll(/HTTP methods\s+([A-Z_\- ]+?)\s+(?:are|is) allowed/g)].flatMap(m=>m[1].split(/\s+/)).filter(Boolean));const bad=ms.filter(m=>RISKY.includes(m));const inv=/Invalid\/unknown HTTP methods are allowed/.test(o);
+ return R(bad.length||inv?"bad":"ok",bad.length?T(`Risky methods: ${bad.join(", ")}${inv?" + unknown":""}`,`Métodos de risco: ${bad.join(", ")}${inv?" + desconhecidos":""}`):T("Only safe methods","Só métodos seguros"),[["Methods allowed",ms.length]],ms.map(m=>[m,RISKY.includes(m)?"bad":""]))};
+P[91]=()=>R("warn",T("EtherNet/IP device reachable","Dispositivo EtherNet/IP alcançável"));
+P[93]=()=>R("warn",T("Siemens S7 PLC reachable","PLC Siemens S7 alcançável"));
+P[764522]=()=>R("warn",T("Beckhoff ADS/AMS reachable","Beckhoff ADS/AMS alcançável"));
+P[168007]=P[168149]=o=>{const v=uniq([...o.matchAll(/Version\s*:\s*([\w.]+)/g)].map(m=>m[1]));const eol=v.filter(x=>/^(0\.9|1\.0|1\.1)\./.test(x));
+ return R(eol.length?"bad":"ok",eol.length?T("End-of-life OpenSSL: "+eol.join(", "),"OpenSSL fora de suporte: "+eol.join(", ")):T("OpenSSL "+v.join(", "),"OpenSSL "+v.join(", ")),[["Installs",grab(o,/detected (\d+) installs/)||v.length]],v.map(x=>[x,/^(0\.9|1\.0|1\.1)\./.test(x)?"bad":"ok"]))};
+P[84502]=()=>R("warn",T("HSTS header missing","Header HSTS ausente"));
+P[277650]=()=>R("warn",T("No post-quantum key exchange","Sem troca de chaves pós-quântica"));
+const generic=o=>{const l=lines(o).find(x=>!/^N\/A$|No output available/i.test(x));return R("info",l?T(l.slice(0,140),l.slice(0,140)):T("Detected (no output text)","Detectado (sem texto de output)"))};
+
+/* ---------- state ---------- */
+let L="__LANG__";try{L=localStorage.getItem("ipd-lang")||L}catch(e){}
+const S={team:"",cat:"hard",pid:100871,vf:"",q:"",lim:50,open:new Set()};
+let DATA=null,BY={},CTX={},CNT={};
+function merged(){const cov=new Set((COL?.findings||[]).map(f=>f.p));
+ return {plugins:{...(COL?.plugins||{})},findings:[...(COL?COL.findings:[]),...(MCP.findings||[]).filter(f=>!cov.has(f.p)).map(f=>({...f,src:"mcp"}))]}}
+function reload(){ingest(merged());if(!CATBY[S.pid])pick(S.cat);render()}
+const x=()=>L==="pt"?1:0,u=()=>UI[L],tr=a=>Array.isArray(a)?a[x()]:a;
+const CATBY={};D.forEach(r=>CATBY[r[0]]=r);
+function ingest(doc){
+ DATA=doc;BY={};CTX={};CNT={};
+ doc.findings.forEach(f=>{if(CATBY[f.p])(BY[f.p]||(BY[f.p]=[])).push(f)});
+ for(const [p,arr] of Object.entries(BY)){
+  if(+p===92365){const c={};arr.forEach(f=>{const h=grab(f.o,/SHA-256:\s*(\w+)/);if(h)c[h]=(c[h]||0)+1});CTX[p]={maj:Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]}}else CTX[p]={};
+  arr.forEach(f=>{let r=null;try{r=(P[p]||generic)(f.o||"",CTX[p])}catch(e){}f.r=r||generic(f.o||"")});
+  CNT[p]={bad:0,warn:0,ok:0,info:0};arr.forEach(f=>CNT[p][f.r.v]++);
+  arr.sort((a,b)=>VORD.indexOf(a.r.v)-VORD.indexOf(b.r.v)||String(a.h).localeCompare(String(b.h)));
+ }
+}
+/* ---------- render ---------- */
+function render(){
+ const U=u();document.documentElement.lang=L==="pt"?"pt-BR":"en";
+ document.querySelectorAll("[data-t]").forEach(e=>e.textContent=U[e.dataset.t]);
+ document.getElementById("l-en").setAttribute("aria-pressed",L==="en");document.getElementById("l-pt").setAttribute("aria-pressed",L==="pt");
+ const sa=MCP.acr_min??COL?.acr_min,mm=COL&&MCP.acr_min!=null&&COL.acr_min!=null&&+COL.acr_min!==+MCP.acr_min;
+ document.getElementById("src").innerHTML=`${sa!=null?`<b class="scope">ACR ≥ ${esc(sa)}</b> · `:""}<b>${U.mcpS}</b> ${esc(MCP.generated||"—")} · <b>${U.colS}</b> ${COL?esc(COL.generated)+(mm?` (ACR ≥ ${esc(COL.acr_min)})`:""):U.none} · ${Object.keys(BY).length} ${U.plugins} · ${new Set(DATA.findings.map(f=>f.aid)).size} ${U.assets}`;
+ document.getElementById("teams").innerHTML=`<button class="chip" data-team="" aria-pressed="${!S.team}">${U.all}</button>`+Object.keys(TEAMS).map(k=>`<button class="chip" data-team="${k}" aria-pressed="${S.team===k}">${TEAMS[k][x()]}</button>`).join("");
+ const ck=Object.keys(CATS);
+ document.getElementById("xrow").innerHTML=`<button class="chip xbtn" data-xs="uc">⤓ ${U.xUcB}: ${esc(CATS[S.cat].n[x()])}</button><button class="chip xbtn" data-xs="all">⤓ ${U.xAllB}</button>`;
+ document.getElementById("cats").innerHTML=ck.map(k=>{const own=!S.team||CATS[k].teams.includes(S.team);const nd=D.filter(r=>r[4]===k&&BY[r[0]]).length;
+  return `<button class="chip${own?"":" dim"}" style="--c:${CATS[k].c}" data-cat="${k}" aria-pressed="${S.cat===k}"><i></i>${CATS[k].n[x()]} <small>${nd}</small></button>`}).join("");
+ renderList();renderDetail();
+}
+function plugins(){return D.filter(r=>r[4]===S.cat).sort((a,b)=>(BY[b[0]]?1:0)-(BY[a[0]]?1:0)||(CNT[b[0]]?.bad||0)-(CNT[a[0]]?.bad||0)||b[3]-a[3])}
+function mini(c){const t=VORD.reduce((s,k)=>s+c[k],0)||1;return `<div class="mini">${VORD.map(k=>c[k]?`<span style="width:${c[k]/t*100}%;background:${VC[k]}"></span>`:"").join("")}</div>`}
+function renderList(){
+ const U=u(),c=CATS[S.cat],ps=plugins();const nd=ps.filter(r=>BY[r[0]]).length;
+ document.getElementById("plist").innerHTML=`<div class="plh"><span>${c.n[x()]}</span><span>${nd}/${ps.length} ${U.inData}</span></div><button class="btn exp" id="exp">${U.exp} · ${c.n[x()]}</button>`+
+ (S.team&&!c.teams.includes(S.team)?`<div class="plh">${U.noPl}</div>`:"")+
+ ps.map(r=>{const has=BY[r[0]];return `<button class="pi${has?"":" nod"}" data-pid="${r[0]}" aria-current="${S.pid===r[0]}"><span class="n">${esc(r[1])}</span><span class="m"><span>#${r[0]}</span>${r[3]?`<span>${r[3].toLocaleString()} ${U.tenant}</span>`:""}${has?`<span>${has.length} ${U.assets}</span>`:""}</span>${has?mini(CNT[r[0]]):""}</button>`}).join("");
+}
+function rowsF(){const q=S.q.toLowerCase();return (BY[S.pid]||[]).filter(f=>(!S.vf||f.r.v===S.vf)&&(!q||[f.h,f.ip,f.o,tr(f.r.s)].join(" ").toLowerCase().includes(q)))}
+function renderDetail(){
+ const U=u(),r=CATBY[S.pid],el=document.getElementById("det");if(!r){el.innerHTML="";return}
+ const c=CATS[r[4]],g=G[S.pid],arr=BY[S.pid],why=c.d[x()];
+ let h=`<div class="ph" style="--c:${c.c}"><div class="k"><span>Plugin ${r[0]}</span>${r[2]?`<span>${esc(r[2])}</span>`:""}${r[3]?`<span>${r[3].toLocaleString()} ${U.tenant}</span>`:""}<span>${c.n[x()]}</span></div><h2>${esc(r[1])}</h2>
+ <div class="gd"><div><b>${U.what}</b><p>${g?g[0][x()]:esc(DATA.plugins?.[S.pid]?.syn||why)}</p></div><div><b>${U.why}</b><p>${why}</p></div><div><b>${U.todo}</b><p>${g?g[1][x()]:esc(DATA.plugins?.[S.pid]?.sol||c.p[0]?.[x()]||"")}</p></div></div></div>`;
+ if(!arr){el.innerHTML=h+`<div class="empty"><p><b>${U.noData}</b></p><p class="mut">${U.noData2}</p><pre>cd ~/Downloads/Collect_info_findings\npython3 collect_info_findings.py --acr-min ${esc(acrNow())} --serve</pre></div>`;return}
+ const C=CNT[S.pid],tot=arr.length;
+ h+=`<div class="vs">${VORD.map(k=>`<button class="vb" style="--c:${VC[k]}" data-vf="${k}" aria-pressed="${S.vf===k}"><strong>${C[k]}</strong><span>${U[k]}</span></button>`).join("")}</div>
+ <div class="bar2">${VORD.map(k=>C[k]?`<span style="width:${C[k]/tot*100}%;background:${VC[k]}"></span>`:"").join("")}</div>
+ <div class="tools"><input id="q" type="search" placeholder="${U.search}" aria-label="${U.search}" value="${esc(S.q)}"><button class="btn" id="cp">${U.copy}</button></div>`;
+ if(arr[0].src==="mcp")h+=`<p class="note">${U.snapNote}</p>`;
+ h+=`<p class="note" id="shown"></p><div class="at" id="at"></div><div class="more" id="more"></div>`;
+ el.innerHTML=h;renderRows();
+}
+function renderRows(){
+ const U=u(),rs=rowsF(),show=rs.slice(0,S.lim);
+ document.getElementById("shown").textContent=U.showing(show.length,rs.length);
+ document.getElementById("at").innerHTML=show.map((f,i)=>{const k=f.aid+"|"+f.port+"|"+i,o=S.open.has(k),r=f.r;
+  const facts=[...r.facts,["ACR",f.acr],["AES",f.aes],[U.lastSeen,f.ls],[U.os,f.os],[U.port,f.port?f.port+"/"+(f.proto||""):""],[U.aid,f.aid]].filter(z=>z[1]!==undefined&&z[1]!==""&&z[1]!==null);
+  return `<div class="ar${o?" open":""}" data-k="${esc(k)}"><button class="ah" aria-expanded="${o}"><span class="h"><b>${esc(f.h)}</b><small>${esc(f.ip)}${f.port?" · "+esc(f.port):""}${f.acr!=null?" · ACR "+esc(f.acr):""}${f.aes!=null?" · AES "+esc(f.aes):""}</small></span><span><span class="badge" style="--c:${VC[r.v]}">${U[r.v]}</span></span><span class="s">${esc(tr(r.s))}</span><span class="x" aria-hidden="true">›</span></button>
+  ${o?`<div class="ab">${r.tags.length?`<div class="tagl">${r.tags.map(t=>`<span class="tg ${t[1]}">${esc(tr(t[0]))}</span>`).join("")}</div>`:""}
+  <dl class="facts">${facts.map(z=>`<div><dt>${esc(z[0])}</dt><dd>${esc(z[1])}</dd></div>`).join("")}</dl>
+  ${f.tags?.length?`<div class="tagl">${f.tags.map(t=>`<span class="tg">${esc(t)}</span>`).join("")}</div>`:""}
+  ${r.v==="bad"||r.v==="warn"?`<div class="next"><b>${U.next}:</b> ${esc(nextText(S.pid))}</div>`:""}
+  <details class="raw"><summary>${U.raw}${f.t?` · <em>${U.cut}</em>`:""} <button class="cpy" data-copy="${esc(k)}">Copy</button></summary><pre>${esc(f.o||"—")}</pre></details></div>`:""}</div>`}).join("");
+ document.getElementById("more").innerHTML=rs.length>S.lim?`<button class="btn" id="mo">${U.showMore} (${rs.length-S.lim})</button>`:"";
+}
+/* ---------- events ---------- */
+function pick(cat){S.cat=cat;const ps=plugins();const f=ps.find(r=>BY[r[0]])||ps[0];S.pid=f?f[0]:null;S.vf="";S.q="";S.lim=50;S.open.clear()}
+document.addEventListener("click",e=>{
+ const t=e.target.closest("button,[data-copy]");if(!t)return;
+ if(t.dataset.team!==undefined){S.team=t.dataset.team;if(S.team&&!CATS[S.cat].teams.includes(S.team))pick(Object.keys(CATS).find(k=>CATS[k].teams.includes(S.team)));render()}
+ else if(t.dataset.cat){pick(t.dataset.cat);render()}
+ else if(t.dataset.pid){S.pid=+t.dataset.pid;S.vf="";S.q="";S.lim=50;S.open.clear();renderList();renderDetail();try{history.replaceState(null,"","#p-"+S.pid)}catch(_){};if(innerWidth<900)document.getElementById("det").scrollIntoView({behavior:"smooth"})}
+ else if(t.dataset.vf){S.vf=S.vf===t.dataset.vf?"":t.dataset.vf;S.lim=50;renderDetail()}
+ else if(t.dataset.copy!==undefined){e.preventDefault();const k=t.dataset.copy,f=rowsF().slice(0,S.lim).find((f,i)=>f.aid+"|"+f.port+"|"+i===k);if(f)navigator.clipboard?.writeText(f.o).then(()=>{t.textContent=u().copied}).catch(()=>{})}
+ else if(t.classList.contains("ah")){const k=t.parentElement.dataset.k;S.open.has(k)?S.open.delete(k):S.open.add(k);renderRows()}
+ else if(t.id==="mo"){S.lim+=100;renderRows()}
+ else if(t.id==="cp"){const rs=rowsF(),q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';const csv=["host,ip,port,verdict,summary,plugin"].concat(rs.map(f=>[f.h,f.ip,f.port||"",f.r.v,tr(f.r.s),S.pid].map(q).join(","))).join("\n");
+  navigator.clipboard?.writeText(csv).then(()=>{t.textContent=u().copied;setTimeout(()=>t.textContent=u().copy,1500)}).catch(()=>{})}
+ else if(t.id==="l-en"||t.id==="l-pt"){L=t.id.slice(2);try{localStorage.setItem("ipd-lang",L)}catch(_){};render()}
+ else if(t.id==="refresh"){LASTB=t;refresh()}
+ else if(t.id==="hist"){LASTB=t;showHist()}
+ else if(t.id==="exp"){LASTB=t;openExport("uc")}
+ else if(t.dataset.xs){LASTB=t;openExport(t.dataset.xs)}
+ else if(t.id==="xtx")showCsvText();
+ else if(t.id==="xsel"){const ta=document.getElementById("xta");ta.focus();ta.select()}
+ else if(t.id==="xdl")doExport(false);
+ else if(t.id==="xcp")doExport(true);
+ else if(t.id==="rgo")runRefresh();
+ else if(t.dataset.log){viewLog(t.dataset.log)}
+ else if(t.id==="rclose")closeDlg();
+ else if(t.dataset.ctext!==undefined){navigator.clipboard?.writeText(t.dataset.ctext).then(()=>{t.textContent=u().copied}).catch(()=>{})}
+});
+document.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;S.lim=50;renderRows()}});
+document.getElementById("file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;
+ try{const doc=JSON.parse(await f.text());if(!Array.isArray(doc.findings))throw 0;COL=doc;reload()}catch(_){document.getElementById("src").textContent=u().bad2}e.target.value=""});
+addEventListener("claude:export",e=>e.detail.setRows("#at",rowsF().map(f=>({Host:f.h,IP:f.ip,Port:f.port||"",Verdict:UI.en[f.r.v],Summary:f.r.s[0],Plugin:S.pid,Output:f.o}))));
+/* ---------- boot ---------- */
+/* ---------- dialogs: refresh + history ---------- */
+const ov=document.getElementById("ov"),dlg=document.getElementById("dlg");let LASTB=null;
+let HIST=JSON.parse(document.getElementById("d-hist").textContent)||[];
+const mergeH=(...ls)=>{const m=new Map();ls.flat().forEach(e=>{if(e&&e.id&&e.source)m.set(e.source+"|"+e.id,e)});return [...m.values()].sort((a,b)=>String((b.started||"")+"|"+b.id).localeCompare(String((a.started||"")+"|"+a.id)))};
+HIST=mergeH(HIST);
+function closeDlg(){ov.classList.remove("on");(LASTB||document.getElementById("refresh")).focus()}
+ov.addEventListener("click",e=>{if(e.target===ov)closeDlg()});addEventListener("keydown",e=>{if(e.key==="Escape"&&ov.classList.contains("on"))closeDlg()});
+const cmdRow=c=>`<div class="cmd"><code>${esc(c)}</code><button class="cpy" data-ctext="${esc(c)}">${u().copy2}</button></div>`;
+function showDlg(title,body){const U=u();dlg.innerHTML=`<h3 id="dlt">${title}</h3>${body}<div class="dr"><button class="btn" id="rclose">${U.rClose}</button></div>`;ov.classList.add("on");dlg.querySelector("button,input")?.focus()}
+const acrNow=()=>COL?.acr_min??MCP.acr_min??8;
+const askTxt=n=>L==="pt"?`Atualize meu painel de plugins Info da Tenable (ACR >= ${n})`:`Refresh my Tenable Info plugins dashboard (ACR >= ${n})`;
+function fileCmds(n){const U=u();return `${cmdRow(`cd ~/Downloads/Collect_info_findings && python3 collect_info_findings.py --acr-min ${n} --serve`)}<p class="mut">${U.r1w}</p>${cmdRow(`cd %USERPROFILE%\\Downloads\\Collect_info_findings && py collect_info_findings.py --acr-min ${n} --serve`)}<p class="mut">${U.r1n}</p>`}
+const mcpStep=n=>`<div class="st"><b>2 · ${u().r2}</b><p>${u().r2p}</p><div id="rask">${cmdRow(askTxt(n))}</div></div>`;
+function refresh(){const U=u(),n=acrNow();
+ const acrIn=`<label class="acr"><span>${U.acrQ}</span><input id="rac" type="number" min="0" max="10" step="1" value="${esc(n)}" inputmode="numeric"></label>`;
+ if(!SERVED){showDlg(U.rT,`<div class="st"><b>1 · ${U.r1}</b><p>${U.r1p}</p>${acrIn}<div id="rcmds">${fileCmds(n)}</div></div>${mcpStep(n)}`);return}
+ showDlg(U.rT,`<div class="st"><b>1 · ${U.r1}</b><p>${U.r1s}</p>${acrIn}<div class="dr" style="justify-content:flex-start"><button class="btn pri" id="rgo">${U.start}</button></div><p id="rs" class="mut"></p><pre class="prog" id="rl" hidden></pre></div>${mcpStep(n)}`)}
+async function runRefresh(){const U=u(),n=Number(document.getElementById("rac").value),rs=document.getElementById("rs"),rl=document.getElementById("rl"),go=document.getElementById("rgo");
+ if(!(n>=0&&n<=10)){rs.textContent=U.acrBad;return}
+ go.disabled=true;rl.hidden=false;rs.textContent=U.running;
+ try{const r=await fetch("/api/refresh",{method:"POST",headers:{"X-Requested-By":"info-dashboard","Content-Type":"application/json"},body:JSON.stringify({acr_min:n})});
+  if(r.status!==202&&r.status!==409)throw new Error((await r.json()).error||r.status);
+  let st;do{await new Promise(z=>setTimeout(z,3000));st=await (await fetch("/api/status")).json();rl.textContent=(st.log||[]).join("\n");rl.scrollTop=rl.scrollHeight}while(st.running);
+  await pullHist();if(st.error)throw new Error(st.error);
+  COL=await (await fetch("/api/data")).json();reload();rs.textContent=`${U.done} · ACR >= ${COL.acr_min} · ${COL.generated} · ${COL.findings.length} findings`}
+ catch(err){rs.textContent=`${U.failed}: ${err.message}. ${U.seeLog}`}finally{go.disabled=false}}
+async function pullHist(){if(!SERVED)return;try{const h=await (await fetch("/api/history")).json();if(Array.isArray(h))HIST=mergeH(HIST,h)}catch(_){}}
+const SC={success:"var(--green)",partial:"var(--orange)",failed:"var(--red)",running:"var(--blue)"};
+const when=t=>{if(!t)return "—";const d=new Date(t);return isNaN(d)?esc(t):d.toLocaleString(L==="pt"?"pt-BR":"en-US",{dateStyle:"short",timeStyle:"short"})};
+async function showHist(){await pullHist();const U=u(),H=HIST,mx=Math.max(1,...H.map(e=>e.findings||0));
+ const last=src=>H.find(e=>e.source===src),lm=last("mcp"),lc=last("collector"),fails=H.filter(e=>e.status==="failed").length;
+ const card=(t,e)=>`<div class="hs"><span>${t}</span><b>${e?when(e.started):U.never}</b>${e?`<span class="badge" style="--c:${SC[e.status]||"var(--mut)"}">${esc(U["s_"+e.status]||e.status)}</span>`:""}${e&&e.acr_min!=null?` <span class="mut">ACR ≥ ${esc(e.acr_min)}</span>`:""}</div>`;
+ const rows=H.map(e=>{const logName=(e.log||"").split("/").pop();const logCell=e.source!=="collector"||!e.log?"—":SERVED?`<button class="cpy" data-log="${esc(logName)}">${U.viewLog}</button>`:`<code>${esc(e.log)}</code>`;
+  const scope=e.source==="mcp"?`${e.assets_in_scope??"—"}`:`${e.assets_in_scope??"—"}${e.assets_total?` / ${e.assets_total}`:""}`;
+  const api=e.source==="collector"?`${e.api_calls??"—"} / ${e.api_errors??0}${e.retries?` (${e.retries} ${U.retries})`:""}`:(e.failed_plugins?.length?`${U.failedPl}: ${e.failed_plugins.join(", ")}`:`${e.plugins_pulled??"—"} ${U.pulled}`);
+  return `<tr><td>${when(e.started)}</td><td><span class="src2 ${e.source}">${e.source==="mcp"?"MCP":U.colS}</span></td><td>${e.acr_min!=null?"≥ "+esc(e.acr_min):"—"}</td><td><span class="badge" style="--c:${SC[e.status]||"var(--mut)"}">${esc(U["s_"+e.status]||e.status)}</span>${e.error?`<div class="err">${esc(e.error)}</div>`:""}</td><td class="num">${esc(scope)}</td><td><div class="hb2"><span style="width:${(e.findings||0)/mx*100}%"></span></div><span class="num">${e.findings??"—"}</span></td><td class="num">${e.plugins??"—"}</td><td>${esc(api)}</td><td class="num">${e.duration_s!=null?e.duration_s+"s":"—"}</td><td>${logCell}</td></tr>`}).join("");
+ showDlg(U.histT,`<div class="hsum">${card("MCP",lm)}${card(U.colS,lc)}<div class="hs"><span>${U.runs}</span><b>${H.length}</b>${fails?`<span class="badge" style="--c:var(--red)">${fails} ${U.s_failed}</span>`:""}</div></div>
+ ${H.length?`<div class="scroll"><table class="ht stack"><thead><tr><th>${U.h_when}</th><th>${U.h_src}</th><th>ACR</th><th>${U.h_status}</th><th>${U.h_scope}</th><th>Findings</th><th>Plugins</th><th>${U.h_api}</th><th>${U.h_dur}</th><th>Log</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="mut">${U.noHist}</p>`}
+ <p class="mut">${SERVED?U.histLive:U.histFile}</p><pre class="prog" id="logv" hidden></pre>`)}
+async function viewLog(name){const v=document.getElementById("logv");v.hidden=false;v.textContent="…";try{const r=await fetch("/api/logs/"+encodeURIComponent(name));v.textContent=r.ok?await r.text():"HTTP "+r.status}catch(e){v.textContent=String(e)}v.scrollIntoView({block:"nearest"})}
+document.addEventListener("input",e=>{if(e.target.id==="rac"&&!SERVED){const n=e.target.value;if(n!==""&&+n>=0&&+n<=10){document.getElementById("rcmds").innerHTML=fileCmds(n);document.getElementById("rask").innerHTML=cmdRow(askTxt(n))}}});
+/* ---------- CSV export ---------- */
+function nextText(pid){const g=G[pid];if(g)return g[1][x()];const r=CATBY[pid];return DATA.plugins?.[pid]?.sol||CATS[r?.[4]]?.p?.[0]?.[x()]||""}
+const VL={en:{bad:"Action needed",warn:"Review",ok:"OK",info:"Context"},pt:{bad:"Ação necessária",warn:"Revisar",ok:"OK",info:"Contexto"}};
+function xScopeFindings(sc){let pids;if(sc==="plugin")pids=[S.pid];else if(sc==="all")pids=Object.keys(BY).map(Number);else pids=D.filter(r=>r[4]===S.cat).map(r=>r[0]);
+ const out=[];pids.forEach(p=>(BY[p]||[]).forEach(f=>out.push(f)));const vo=v=>VORD.indexOf(v);
+ return out.sort((a,b)=>vo(a.r.v)-vo(b.r.v)||(b.acr??-1)-(a.acr??-1)||(b.aes??-1)-(a.aes??-1)||String(a.h).localeCompare(String(b.h))||a.p-b.p)}
+function cell(v,sep,num){if(v===null||v===undefined)return "";let s=String(v);if(!num&&/^[=+\-@\t\r]/.test(s))s="'"+s;return (s.includes(sep)||/["\n\r]/.test(s))?'"'+s.replace(/"/g,'""')+'"':s}
+const toCsv=(head,rows,sep,numCols)=>[head.map(h=>cell(h,sep)).join(sep),...rows.map(r=>r.map((v,i)=>cell(v,sep,numCols.has(i))).join(sep))].join("\r\n");
+function detailCsv(fs,sep,raw){const V=VL[L];
+ const head=["Verdict","Verdict summary","Next step","Use case","Owner teams","Plugin ID","Plugin name","Plugin family","Host","IPv4","Port","Protocol","OS","ACR","AES","Tags","Asset ID","Last seen","Key facts","Flags","Data source","Output cut"].concat(raw?["Plugin output"]:[]);
+ const rows=fs.map(f=>{const c=CATBY[f.p],cat=CATS[c[4]],r=f.r;
+  return [V[r.v],tr(r.s),r.v==="bad"||r.v==="warn"?nextText(f.p):"",cat.n[x()],cat.teams.map(t=>TEAMS[t][x()]).join("; "),f.p,c[1],c[2],f.h,f.ip,f.port??"",f.proto??"",f.os??"",f.acr??"",f.aes??"",(f.tags||[]).join("; "),f.aid,f.ls??"",
+   r.facts.filter(z=>z[1]!==""&&z[1]!=null).map(z=>z[0]+"="+z[1]).join("; "),r.tags.map(t=>tr(t[0])+(t[1]?" ("+t[1]+")":"")).join("; "),f.src==="mcp"?"MCP sample":"Collector",f.t?"yes":"no"].concat(raw?[f.o||""]:[])});
+ return toCsv(head,rows,sep,new Set([5,10,13,14]))}
+function assetCsv(fs,sep){const V=VL[L],A=new Map();
+ fs.forEach(f=>{const k=f.aid||f.h;let a=A.get(k);if(!a){a={f,c:{bad:0,warn:0,ok:0,info:0},fix:new Map(),rev:new Map(),steps:new Set(),uc:new Set(),ls:"",src:new Set()};A.set(k,a)}
+  a.c[f.r.v]++;const nm=CATBY[f.p][1];if(f.r.v==="bad"){a.fix.set(f.p,`${nm} (${tr(f.r.s)})`);a.steps.add(nextText(f.p))}if(f.r.v==="warn"){a.rev.set(f.p,`${nm} (${tr(f.r.s)})`);a.steps.add(nextText(f.p))}
+  a.uc.add(CATS[CATBY[f.p][4]].n[x()]);if((f.ls||"")>a.ls)a.ls=f.ls;a.src.add(f.src==="mcp"?"MCP sample":"Collector")});
+ const head=["Host","IPv4","ACR","AES","OS","Tags","Asset ID",V.bad,V.warn,V.ok,V.info,"Plugins to fix","Plugins to review","Next steps","Use cases","Last seen","Data source"];
+ const rows=[...A.values()].sort((p,q)=>q.c.bad-p.c.bad||q.c.warn-p.c.warn||(q.f.acr??-1)-(p.f.acr??-1)||(q.f.aes??-1)-(p.f.aes??-1)||String(p.f.h).localeCompare(String(q.f.h)))
+  .map(a=>[a.f.h,a.f.ip,a.f.acr??"",a.f.aes??"",a.f.os??"",(a.f.tags||[]).join("; "),a.f.aid,a.c.bad,a.c.warn,a.c.ok,a.c.info,[...a.fix.values()].join(" | "),[...a.rev.values()].join(" | "),[...a.steps].filter(Boolean).join(" | "),[...a.uc].join("; "),a.ls,[...a.src].join("; ")]);
+ return {csv:toCsv(head,rows,sep,new Set([2,3,7,8,9,10])),n:rows.length}}
+const slug=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function xopts(){const g=n=>dlg.querySelector(`input[name=${n}]:checked`)?.value;return {sc:g("xsc")||"uc",ty:g("xty")||"det",sep:g("xsep")==="semi"?";":",",raw:!!document.getElementById("xraw")?.checked}}
+function xPreview(){const o=xopts(),fs=xScopeFindings(o.sc),U=u(),el=document.getElementById("xpv");if(!el)return;
+ const assets=new Set(fs.map(f=>f.aid||f.h)).size,bad=fs.filter(f=>f.r.v==="bad").length;
+ el.innerHTML=fs.length?`<b>${fs.length}</b> findings · <b>${assets}</b> ${U.assets} · <b>${bad}</b> ${U.bad}${o.ty!=="ast"?` · ${U.xDet}: <b>${fs.length}</b> ${U.xRows}`:""}${o.ty!=="det"?` · ${U.xAst}: <b>${assets}</b> ${U.xRows}`:""}`:U.xNone;
+ document.getElementById("xdl").disabled=document.getElementById("xcp").disabled=!fs.length;document.getElementById("xraw").disabled=o.ty==="ast"}
+const EMBED=(()=>{try{return window.top!==window}catch(_){return true}})();
+function openExport(sc){sc=sc||"uc";const U=u(),c=CATS[S.cat],pn=CATBY[S.pid]?.[1]||"";
+ const opt=(n,v,ck,t,d)=>`<label class="opt"><input type="radio" name="${n}" value="${v}"${ck?" checked":""}><span>${t}${d?`<span class="d">${d}</span>`:""}</span></label>`;
+ showDlg(U.xT,`<div class="xo"><div class="xg"><fieldset><legend>${U.xScope}</legend>${opt("xsc","uc",sc==="uc",`${U.xUC}: ${esc(c.n[x()])}`)}${pn?opt("xsc","plugin",sc==="plugin",`${U.xPl}: ${esc(pn)}`):""}${opt("xsc","all",sc==="all",U.xAll)}</fieldset>
+ <fieldset><legend>${U.xType}</legend>${opt("xty","det",1,U.xDet,U.xDetD)}${opt("xty","ast",0,U.xAst,U.xAstD)}${opt("xty","both",0,U.xBoth)}</fieldset></div>
+ <div class="xg"><fieldset><legend>${U.xSep}</legend>${opt("xsep","comma",L!=="pt",U.xComma)}${opt("xsep","semi",L==="pt",U.xSemi)}</fieldset>
+ <fieldset><legend>${U.xOpts}</legend><label class="opt"><input type="checkbox" id="xraw" checked><span>${U.xRaw}</span></label></fieldset></div>
+ <p class="xp" id="xpv"></p><p class="mut" style="margin:0;font-size:13px">${U.xHint}</p>
+ <div class="dr" style="gap:10px;justify-content:flex-start"><button class="btn pri" id="xdl">${U.xDl}</button><button class="btn" id="xcp">${U.xCp}</button><button class="btn" id="xtx">${U.xTx}</button></div><p class="mut" id="xst" style="margin:0;font-size:14px">${EMBED?U.xEmb:""}</p><div id="xtw" hidden><div class="dr" style="justify-content:flex-start;margin-bottom:6px"><button class="cpy" id="xsel">${U.xSelAll}</button></div><textarea id="xta" readonly rows="10" style="width:100%;background:var(--bg4);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.4 'JetBrains Mono',ui-monospace,monospace"></textarea></div></div>`);xPreview()}
+function dl(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv;charset=utf-8"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+function buildFiles(){const o=xopts(),fs=xScopeFindings(o.sc);if(!fs.length)return [];
+ const sc=o.sc==="all"?"all-use-cases":o.sc==="plugin"?"plugin-"+S.pid:slug(CATS[S.cat].n[0]);const acr=MCP.acr_min??COL?.acr_min;
+ const d=new Date(),ts=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}-${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}`;
+ const base=`info_${sc}${acr!=null?"_acr"+String(acr).replace(".","-"):""}_${ts}`,files=[];
+ if(o.ty!=="ast")files.push([base+"_findings.csv",detailCsv(fs,o.sep,o.raw)]);
+ if(o.ty!=="det")files.push([base+"_assets.csv",assetCsv(fs,o.sep).csv]);return files}
+function legacyCopy(text){const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();return ok}
+function showCsvText(){const f=buildFiles();if(!f.length)return;const w=document.getElementById("xtw"),ta=document.getElementById("xta");ta.value=f.map(z=>"### "+z[0]+"\n"+z[1]).join("\n\n");w.hidden=false;ta.focus();ta.select()}
+async function doExport(copy){const U=u(),files=buildFiles(),st=document.getElementById("xst");if(!files.length)return;
+ if(copy){const text=files.map(f=>f[1]).join("\r\n\r\n");let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(_){ok=legacyCopy(text)}st.textContent=ok?U.xCopied:U.xCpFail;if(!ok)showCsvText();return}
+ const msg=[];
+ if(SERVED){try{for(const f of files){const r=await fetch("/api/export",{method:"POST",headers:{"X-Requested-By":"info-dashboard","Content-Type":"application/json"},body:JSON.stringify({name:f[0],csv:"\ufeff"+f[1]})});const j=await r.json();if(r.ok)msg.push(`${U.xSaved}: ${j.path}`);else msg.push(`${f[0]}: ${j.error}`)}}catch(e){msg.push(String(e))}}
+ files.forEach((f,i)=>setTimeout(()=>{try{dl(f[0],f[1])}catch(_){}},i*400));
+ msg.push(`${U.xDone}: ${files.map(f=>f[0]).join(", ")}. ${U.xBlocked}`);st.textContent=msg.join(" · ")}
+document.addEventListener("input",e=>{if(e.target.closest?.(".xo"))xPreview()});
+ingest(merged());
+if(SERVED){fetch("/api/data").then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.findings)){COL=d;reload()}}).catch(()=>{});pullHist()}
+const hp=+(location.hash.match(/^#p-(\d+)$/)||[])[1];if(hp&&CATBY[hp]){S.cat=CATBY[hp][4];S.pid=hp}
+if(!BY[S.pid]){const best=Object.keys(CATS).find(k=>D.some(r=>r[4]===k&&BY[r[0]]));if(best&&!hp)pick(best)}
+render();
+}
+</script>
+</body>
+</html>
