@@ -29,6 +29,7 @@ The plugin list in `scripts/collect_info_findings.py` (`DASHBOARD_PLUGINS`) must
 ### Added
 ### Changed
 ### Fixed
+- `collect_info_findings.py` header comment said "version 3.0"; it now matches `VERSION = "3.2"`.
 
 ---
 

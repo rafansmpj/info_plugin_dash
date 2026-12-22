@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Tenable Info Plugin Collector (read-only)            version 3.0
+Tenable Info Plugin Collector (read-only)            version 3.2
 =============================================================
 Exports the open Informational findings of the 200 plugins the dashboard uses
 (and no other plugin) from Tenable Vulnerability Management, with the full plugin output,
